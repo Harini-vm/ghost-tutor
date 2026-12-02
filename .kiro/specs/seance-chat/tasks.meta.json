@@ -11,6 +11,10 @@
     "1.4 Write property test for stopword-only questions": {
       "status": "passed",
       "lastRunTimestamp": 1796242555503
+    },
+    "3.2 Write property test for the chat history round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796243034658
     }
   },
   "executionHistory": {
@@ -79,6 +83,68 @@
         "executionId": "d6a2d5b3-9133-4976-9856-e07ff54d11f6",
         "chatSessionId": "sess_9e94efa8-3bc6-4c0a-86c6-72cdcd5b8d90",
         "timestamp": 1796242619689
+      }
+    ],
+    "2.1 Implement prompt building, model selection, and backend in `src/core/llm`": [
+      {
+        "executionId": "ef664761-dc22-4870-8a7f-2057218ddd89",
+        "chatSessionId": "sess_5b114316-6744-4e0c-9954-6a6063cacfbb",
+        "timestamp": 1796242775232
+      },
+      {
+        "executionId": "ef664761-dc22-4870-8a7f-2057218ddd89",
+        "chatSessionId": "sess_5b114316-6744-4e0c-9954-6a6063cacfbb",
+        "timestamp": 1796242857243
+      }
+    ],
+    "2.3 Write unit tests for `buildPrompt` and `selectModelId`": [
+      {
+        "executionId": "22536944-4514-4e9c-8593-f70b0ab5a470",
+        "chatSessionId": "sess_9986ef05-2e2b-4408-8125-0344cb292043",
+        "timestamp": 1796242872935
+      },
+      {
+        "executionId": "22536944-4514-4e9c-8593-f70b0ab5a470",
+        "chatSessionId": "sess_9986ef05-2e2b-4408-8125-0344cb292043",
+        "timestamp": 1796242905088
+      }
+    ],
+    "2. Prompt building and LLM backend": [
+      {
+        "executionId": "22536944-4514-4e9c-8593-f70b0ab5a470",
+        "chatSessionId": "sess_9986ef05-2e2b-4408-8125-0344cb292043",
+        "timestamp": 1796242905149
+      }
+    ],
+    "3.1 Implement the chat store": [
+      {
+        "executionId": "ed9dfdad-6334-456e-b4a5-12ab43f1dcd0",
+        "chatSessionId": "sess_8b611a5e-fe06-4894-ad9e-4e16dd5cb24c",
+        "timestamp": 1796242929900
+      },
+      {
+        "executionId": "ed9dfdad-6334-456e-b4a5-12ab43f1dcd0",
+        "chatSessionId": "sess_8b611a5e-fe06-4894-ad9e-4e16dd5cb24c",
+        "timestamp": 1796242980290
+      }
+    ],
+    "3.2 Write property test for the chat history round trip": [
+      {
+        "executionId": "200f3019-d759-440a-b4ad-20932da0306e",
+        "chatSessionId": "sess_fdbd8699-faab-43bf-ae25-fe1534186f0d",
+        "timestamp": 1796242997186
+      },
+      {
+        "executionId": "200f3019-d759-440a-b4ad-20932da0306e",
+        "chatSessionId": "sess_fdbd8699-faab-43bf-ae25-fe1534186f0d",
+        "timestamp": 1796243043021
+      }
+    ],
+    "3. Chat_Store": [
+      {
+        "executionId": "200f3019-d759-440a-b4ad-20932da0306e",
+        "chatSessionId": "sess_fdbd8699-faab-43bf-ae25-fe1534186f0d",
+        "timestamp": 1796243043100
       }
     ]
   }

@@ -37,8 +37,8 @@ Build bottom-up: pure retrieval/grounding/prompt logic, then chat persistence, t
     - Cover `""`, `"   "`, and `"\n\t"`
     - _Requirements: 1.1, 1.5_
 
-- [ ] 2. Prompt building and LLM backend
-  - [ ] 2.1 Implement prompt building, model selection, and backend in `src/core/llm`
+- [x] 2. Prompt building and LLM backend
+  - [x] 2.1 Implement prompt building, model selection, and backend in `src/core/llm`
     - Export `SILENT_REPLY`, `MODEL_ID_F16`, `MODEL_ID_F32`, and `selectModelId(hasShaderF16)`
     - Implement `buildPrompt(question, chunks)` with the grounding instruction, the exact `SILENT_REPLY` fallback instruction, and each Chunk's text
     - Define the `LlmBackend` interface and a `createWebLlmBackend()` using WebLLM's built-in `CreateWebWorkerMLCEngine` (Review Fix 4): `init` with progress, streaming `generate`, Stop via `engine.interruptGenerate()`
@@ -51,16 +51,16 @@ Build bottom-up: pure retrieval/grounding/prompt logic, then chat persistence, t
     - **Property 5: Streaming concatenation**
     - **Validates: Requirements 6.1**
 
-  - [ ] 2.3 Write unit tests for `buildPrompt` and `selectModelId`
+  - [x] 2.3 Write unit tests for `buildPrompt` and `selectModelId`
     - _Requirements: 2.1, 2.2, 2.5, 4.2a_
 
-- [ ] 3. Chat_Store
-  - [ ] 3.1 Implement the chat store
+- [x] 3. Chat_Store
+  - [x] 3.1 Implement the chat store
     - Bump `DB_VERSION` to 2 in `src/core/db/index.ts` and add the `chatHistory` store (key `id`, index `discId`) in an upgrade branch that leaves existing stores intact (Review Fix 7: handle oldVersion 0 -> 2 and 1 -> 2; create `chatHistory` only if missing)
     - Add `src/core/chat/index.ts` with `ChatTurn`, `saveTurn`, and `loadHistory` (by `discId` index, sorted by `createdAt`)
     - _Requirements: 7.1, 7.2, 7.3, 7.5_
 
-  - [ ] 3.2 Write property test for the chat history round trip
+  - [x] 3.2 Write property test for the chat history round trip
     - **Property 6: Chat history round trip**
     - **Validates: Requirements 7.1, 7.2, 7.5**
 
