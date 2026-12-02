@@ -137,6 +137,15 @@ TypeScript implementation of the client-only ingestion pipeline: shared types, C
 - [ ] 9. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [x] 10. Show discs in the My Discs window
+  - [x] 10.1 List discs in My Discs and refresh on changes
+    - In `src/App.tsx`, replace the placeholder "No discs yet." in the My Discs window with a list from `DiscStore.listDiscs()`, showing each disc's name, subject and file count
+    - Load the list on app start; refresh it after a disc is created and after ingestion completes (for example via callbacks or props from `InsertDisc`)
+    - Keep the empty state "No discs yet." when the list is empty
+    - Add one Vitest unit test that the list renders discs
+    - Keep the change minimal
+    - _Requirements: 1.3, 7.2_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for the hackathon MVP
@@ -159,7 +168,8 @@ TypeScript implementation of the client-only ingestion pipeline: shared types, C
     { "id": 7, "tasks": ["7.1"] },
     { "id": 8, "tasks": ["7.2", "8.3"] },
     { "id": 9, "tasks": ["7.3", "8.4"] },
-    { "id": 10, "tasks": ["9"] }
+    { "id": 10, "tasks": ["9"] },
+    { "id": 11, "tasks": ["10.1"] }
   ]
 }
 ```

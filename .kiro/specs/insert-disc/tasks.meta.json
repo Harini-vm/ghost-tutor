@@ -275,6 +275,25 @@
         "chatSessionId": "sess_d099f15b-03e6-4c8a-9cc3-7f7de95d92bd",
         "timestamp": 1796240131839
       }
+    ],
+    "10.1 List discs in My Discs and refresh on changes": [
+      {
+        "executionId": "de8a4082-3380-46bf-8df1-9f104b75ef39",
+        "chatSessionId": "sess_d099f15b-03e6-4c8a-9cc3-7f7de95d92bd",
+        "timestamp": 1796240831813
+      },
+      {
+        "executionId": "de8a4082-3380-46bf-8df1-9f104b75ef39",
+        "chatSessionId": "sess_d099f15b-03e6-4c8a-9cc3-7f7de95d92bd",
+        "timestamp": 1796240900067
+      }
+    ],
+    "10. Show discs in the My Discs window": [
+      {
+        "executionId": "de8a4082-3380-46bf-8df1-9f104b75ef39",
+        "chatSessionId": "sess_d099f15b-03e6-4c8a-9cc3-7f7de95d92bd",
+        "timestamp": 1796240900270
+      }
     ]
   }
 }

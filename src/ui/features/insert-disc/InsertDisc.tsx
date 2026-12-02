@@ -13,7 +13,7 @@ const PERSISTENCE_ERROR = "Your disc couldn't be saved. Nothing was changed, so 
 /** Progress as a whole-number percentage. */
 export const toPercent = (fraction: number): number => Math.round(fraction * 100);
 
-export function InsertDisc() {
+export function InsertDisc({ onDiscsChanged }: { onDiscsChanged?: () => void } = {}) {
   const [phase, setPhase] = useState<Phase>('form');
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('');
@@ -48,6 +48,7 @@ export function InsertDisc() {
     if (errors.name || errors.subject) return;
     try {
       setDisc(await createDisc(name, subject));
+      onDiscsChanged?.();
       setPhase('files');
     } catch {
       setFormErrors({ general: "The disc couldn't be created. Please try again." });
@@ -135,6 +136,7 @@ export function InsertDisc() {
       });
       setFraction(1);
       setPhase('ready');
+      onDiscsChanged?.();
     } catch {
       setFatalError(PERSISTENCE_ERROR);
       setPhase('files');

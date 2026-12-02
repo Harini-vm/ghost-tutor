@@ -1,14 +1,40 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Desktop, Window } from './ui/desktop';
 import { InsertDisc } from './ui/features/insert-disc';
+import { listDiscs } from './core/disc';
+import type { Disc } from './core/disc';
+
+export function DiscList({ discs }: { discs: Disc[] }) {
+  if (discs.length === 0) return <p>No discs yet.</p>;
+  return (
+    <ul>
+      {discs.map((d) => (
+        <li key={d.id}>
+          <strong>{d.name}</strong> — {d.subject} ({d.files.length} {d.files.length === 1 ? 'file' : 'files'})
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function App() {
+  const [discs, setDiscs] = useState<Disc[]>([]);
+
+  const refresh = useCallback(() => {
+    listDiscs().then(setDiscs, () => undefined);
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
   return (
     <Desktop>
       <Window title="My Discs" titleId="my-discs-title">
-        <p>No discs yet.</p>
+        <DiscList discs={discs} />
       </Window>
       <Window title="Insert Disc" titleId="insert-disc-title">
-        <InsertDisc />
+        <InsertDisc onDiscsChanged={refresh} />
       </Window>
     </Desktop>
   );
