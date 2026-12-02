@@ -1,0 +1,85 @@
+{
+  "pbtResults": {
+    "1.2 Write property test for retrieval invariants": {
+      "status": "passed",
+      "lastRunTimestamp": 1796242449116
+    },
+    "1.3 Write property test for the grounding gate": {
+      "status": "passed",
+      "lastRunTimestamp": 1796242501979
+    },
+    "1.4 Write property test for stopword-only questions": {
+      "status": "passed",
+      "lastRunTimestamp": 1796242555503
+    }
+  },
+  "executionHistory": {
+    "1.1 Implement retrieval and grounding in `src/core/retrieve`": [
+      {
+        "executionId": "d0765359-a713-4f46-a0cb-b02ed00ad8fe",
+        "chatSessionId": "sess_acd3b668-8bdb-43b0-8d76-8c1376dbe2d9",
+        "timestamp": 1796242307061
+      },
+      {
+        "executionId": "d0765359-a713-4f46-a0cb-b02ed00ad8fe",
+        "chatSessionId": "sess_acd3b668-8bdb-43b0-8d76-8c1376dbe2d9",
+        "timestamp": 1796242369295
+      }
+    ],
+    "1.2 Write property test for retrieval invariants": [
+      {
+        "executionId": "732d6306-cfc3-401b-8265-57f005192062",
+        "chatSessionId": "sess_1509dead-d0d7-4428-be41-b3f34a6de240",
+        "timestamp": 1796242423096
+      },
+      {
+        "executionId": "732d6306-cfc3-401b-8265-57f005192062",
+        "chatSessionId": "sess_1509dead-d0d7-4428-be41-b3f34a6de240",
+        "timestamp": 1796242456520
+      }
+    ],
+    "1.3 Write property test for the grounding gate": [
+      {
+        "executionId": "64988047-fd35-4e19-9585-716ecb4f79a6",
+        "chatSessionId": "sess_a5874acf-a001-4e0f-841c-5b70ef4b9b54",
+        "timestamp": 1796242469390
+      },
+      {
+        "executionId": "64988047-fd35-4e19-9585-716ecb4f79a6",
+        "chatSessionId": "sess_a5874acf-a001-4e0f-841c-5b70ef4b9b54",
+        "timestamp": 1796242511098
+      }
+    ],
+    "1.4 Write property test for stopword-only questions": [
+      {
+        "executionId": "871abbc8-091f-4850-8aeb-2a000cff74a3",
+        "chatSessionId": "sess_f189eb7f-cc39-41e0-ace6-4713a6161ea6",
+        "timestamp": 1796242525422
+      },
+      {
+        "executionId": "871abbc8-091f-4850-8aeb-2a000cff74a3",
+        "chatSessionId": "sess_f189eb7f-cc39-41e0-ace6-4713a6161ea6",
+        "timestamp": 1796242563081
+      }
+    ],
+    "1.5 Write property test for citations": [
+      {
+        "executionId": "d6a2d5b3-9133-4976-9856-e07ff54d11f6",
+        "chatSessionId": "sess_9e94efa8-3bc6-4c0a-86c6-72cdcd5b8d90",
+        "timestamp": 1796242575107
+      },
+      {
+        "executionId": "d6a2d5b3-9133-4976-9856-e07ff54d11f6",
+        "chatSessionId": "sess_9e94efa8-3bc6-4c0a-86c6-72cdcd5b8d90",
+        "timestamp": 1796242619638
+      }
+    ],
+    "1. Retrieval and grounding logic": [
+      {
+        "executionId": "d6a2d5b3-9133-4976-9856-e07ff54d11f6",
+        "chatSessionId": "sess_9e94efa8-3bc6-4c0a-86c6-72cdcd5b8d90",
+        "timestamp": 1796242619689
+      }
+    ]
+  }
+}

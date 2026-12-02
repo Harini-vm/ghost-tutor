@@ -94,6 +94,105 @@ export function search(
   return topN === undefined ? results : results.slice(0, topN);
 }
 
+/** Maximum chunks returned per question. */
+export const TOP_K = 5;
+
+/**
+ * The top BM25 score must be strictly greater than this to call the LLM.
+ * 0 means "answer only if topScore > 0"; the Query_Term coverage rule is the real gate.
+ */
+export const SCORE_THRESHOLD = 0;
+
+export const STOPWORDS: ReadonlySet<string> = new Set([
+  "a", "an", "the", "is", "are", "was", "were", "am", "be", "been", "of", "to", "in",
+  "on", "for", "and", "or", "how", "why", "what", "when", "where", "who", "which",
+  "does", "do", "did", "that", "this", "it", "with", "as", "by", "at", "from",
+]);
+
+/** Lowercases, tokenizes, and drops English stopwords. */
+export function queryTerms(question: string): string[] {
+  return tokenize(question).filter((t) => !STOPWORDS.has(t));
+}
+
+/** True when the question is empty or whitespace only. */
+export function isBlankQuestion(question: string): boolean {
+  return question.trim().length === 0;
+}
+
+export interface RetrievedChunk {
+  chunkId: string;
+  score: number;
+  fileName: string;
+  pageNumber: number;
+  text: string;
+}
+
+export interface Citation {
+  fileName: string;
+  pageNumber: number;
+}
+
+/**
+ * Retrieves at most TOP_K chunks of the index's disc, joined with chunk text/metadata.
+ * Blank questions and stopword-only questions perform no query.
+ */
+export function retrieve(
+  index: BM25Index,
+  question: string,
+  chunksById: Map<string, Chunk>,
+): RetrievedChunk[] {
+  if (isBlankQuestion(question)) return [];
+  const terms = queryTerms(question);
+  if (terms.length === 0) return [];
+  const out: RetrievedChunk[] = [];
+  for (const hit of search(index, terms.join(" "))) {
+    const chunk = chunksById.get(hit.chunkId);
+    if (!chunk || chunk.discId !== index.discId) continue;
+    out.push({
+      chunkId: hit.chunkId,
+      score: hit.score,
+      fileName: chunk.fileName,
+      pageNumber: chunk.pageNumber,
+      text: chunk.text,
+    });
+    if (out.length >= TOP_K) break;
+  }
+  return out;
+}
+
+/**
+ * Grounding decision: true means call the LlmBackend, false means show the Silent_Reply.
+ * False if there are no terms, fewer than half of the distinct terms appear as whole
+ * tokens in the retrieved texts, or topScore does not exceed SCORE_THRESHOLD.
+ */
+export function shouldAnswer(
+  terms: string[],
+  retrieved: RetrievedChunk[],
+  topScore: number,
+): boolean {
+  const distinct = new Set(terms);
+  if (distinct.size === 0) return false;
+  if (!(topScore > SCORE_THRESHOLD)) return false;
+  const seen = new Set<string>();
+  for (const r of retrieved) for (const tok of tokenize(r.text)) seen.add(tok);
+  let covered = 0;
+  for (const t of distinct) if (seen.has(t)) covered++;
+  return covered * 2 >= distinct.size;
+}
+
+/** De-duplicates citations by fileName and pageNumber, keeping first-seen order. */
+export function dedupeCitations(items: Citation[]): Citation[] {
+  const seen = new Set<string>();
+  const out: Citation[] = [];
+  for (const { fileName, pageNumber } of items) {
+    const key = JSON.stringify([fileName, pageNumber]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ fileName, pageNumber });
+  }
+  return out;
+}
+
 export function serialize(index: BM25Index): string {
   return JSON.stringify(index);
 }
