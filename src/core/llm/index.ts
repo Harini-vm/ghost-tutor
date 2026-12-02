@@ -1,4 +1,4 @@
-import { CreateWebWorkerMLCEngine } from "@mlc-ai/web-llm";
+import { CreateWebWorkerMLCEngine, hasModelInCache } from "@mlc-ai/web-llm";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 
 /** Fixed reply when the notes do not cover the question. */
@@ -79,6 +79,12 @@ async function detectShaderF16(): Promise<boolean> {
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<{ features: Set<string> } | null> } }).gpu;
   const adapter = await gpu?.requestAdapter();
   return adapter?.features.has("shader-f16") ?? false;
+}
+
+/** True when the model that would be used is already in WebLLM's cache (no download needed). */
+export async function isModelCached(): Promise<boolean> {
+  const modelId = selectModelId(await detectShaderF16());
+  return hasModelInCache(modelId);
 }
 
 /**

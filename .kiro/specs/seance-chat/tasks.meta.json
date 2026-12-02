@@ -146,6 +146,56 @@
         "chatSessionId": "sess_fdbd8699-faab-43bf-ae25-fe1534186f0d",
         "timestamp": 1796243043100
       }
+    ],
+    "5.1 Implement the worker": [
+      {
+        "executionId": "40d64a8f-71cc-4fba-95c0-5d2f8949a0cc",
+        "chatSessionId": "sess_d480307a-61c5-4737-aa5e-863edc52f8b8",
+        "timestamp": 1796243164986
+      },
+      {
+        "executionId": "40d64a8f-71cc-4fba-95c0-5d2f8949a0cc",
+        "chatSessionId": "sess_d480307a-61c5-4737-aa5e-863edc52f8b8",
+        "timestamp": 1796243237292
+      }
+    ],
+    "5. Llm_Worker": [
+      {
+        "executionId": "40d64a8f-71cc-4fba-95c0-5d2f8949a0cc",
+        "chatSessionId": "sess_d480307a-61c5-4737-aa5e-863edc52f8b8",
+        "timestamp": 1796243237342
+      }
+    ],
+    "6.1 Build the Séance window component": [
+      {
+        "executionId": "4ae156e6-2a21-4e44-8288-590614d019f0",
+        "chatSessionId": "sess_e9ebe9f0-180f-45fe-aed8-67f115a56825",
+        "timestamp": 1796243292713
+      },
+      {
+        "executionId": "4ae156e6-2a21-4e44-8288-590614d019f0",
+        "chatSessionId": "sess_e9ebe9f0-180f-45fe-aed8-67f115a56825",
+        "timestamp": 1796243380119
+      }
+    ],
+    "6.2 Add the WebGPU gate, model download UI, and error messages": [
+      {
+        "executionId": "fe44e921-f63b-4bfa-9a19-72b3519375eb",
+        "chatSessionId": "sess_2ebe612c-5dc9-4028-8f56-6c52e8c4fcaa",
+        "timestamp": 1796243392865
+      },
+      {
+        "executionId": "fe44e921-f63b-4bfa-9a19-72b3519375eb",
+        "chatSessionId": "sess_2ebe612c-5dc9-4028-8f56-6c52e8c4fcaa",
+        "timestamp": 1796243484614
+      }
+    ],
+    "6.3 Add \"spirit writing\" styling": [
+      {
+        "executionId": "c8307352-3fe5-4cbe-a440-d57cebb5da73",
+        "chatSessionId": "sess_68eec4fa-d073-41ce-8522-f009b6fd3b6a",
+        "timestamp": 1796243549750
+      }
     ]
   }
 }

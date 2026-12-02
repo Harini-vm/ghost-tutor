@@ -70,8 +70,8 @@ Build bottom-up: pure retrieval/grounding/prompt logic, then chat persistence, t
 - [ ] 4. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 5. Llm_Worker
-  - [ ] 5.1 Implement the worker
+- [x] 5. Llm_Worker
+  - [x] 5.1 Implement the worker
     - Review Fix 4: create `src/workers/llm-worker.ts` using WebLLM's built-in `WebWorkerMLCEngineHandler` (no custom message protocol)
     - The UI side creates the engine once with `CreateWebWorkerMLCEngine` and reuses it across questions
     - Leave `src/workers/index.ts` (the ingest worker) unchanged
@@ -82,7 +82,7 @@ Build bottom-up: pure retrieval/grounding/prompt logic, then chat persistence, t
     - _Requirements: 4.7, 6.1, 6.6_
 
 - [ ] 6. Séance UI in `src/ui/features/seance`
-  - [ ] 6.1 Build the Séance window component
+  - [x] 6.1 Build the Séance window component
     - Load the Disc's index, chunks, and Chat_History on open and render saved turns in order
     - Reject blank questions with an inline error and no retrieval
     - Run retrieve, then the `shouldAnswer` gate. On "silent", show `SILENT_REPLY` and make no LLM call. Otherwise build the prompt and stream tokens from the worker
@@ -92,7 +92,7 @@ Build bottom-up: pure retrieval/grounding/prompt logic, then chat persistence, t
     - Save the turn on completion, stop, or silent reply. On save failure show an error and keep the conversation visible
     - _Requirements: 0.1, 1.5, 2.3a, 3.1, 3.1a, 3.2, 6.1, 6.5, 6.6, 7.1, 7.2, 7.4_
 
-  - [ ] 6.2 Add the WebGPU gate, model download UI, and error messages
+  - [x] 6.2 Add the WebGPU gate, model download UI, and error messages
     - If `navigator.gpu` is missing, show the themed "Chrome or Edge on desktop required" message and start no download
     - Review Fix 5: when the model is not cached, show a "Summon the ghost (~0.9 GB, one-time download)" button (size as a named constant); download starts only on click
     - During download show "Installing from disc 1 of 3" with a live percentage
@@ -101,7 +101,7 @@ Build bottom-up: pure retrieval/grounding/prompt logic, then chat persistence, t
     - Make no network calls with question or Chunk text
     - _Requirements: 4.2a, 4.3, 4.4, 4.6, 4.7, 5.1, 5.2_
 
-  - [ ] 6.3 Add "spirit writing" styling
+  - [-] 6.3 Add "spirit writing" styling
     - Add a CSS module animation for the newest streamed text, disabled under `prefers-reduced-motion`
     - _Requirements: 6.2, 6.3_
 

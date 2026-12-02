@@ -1,2 +1,2 @@
-// Placeholder: not implemented yet.
-export {};
+export { Seance, defaultSeanceStores } from './Seance';
+export type { SeanceProps, SeanceStores } from './Seance';

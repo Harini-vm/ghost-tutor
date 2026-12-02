@@ -1,0 +1,112 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-family: var(--font-body);
+}
+
+.turns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.question {
+  margin: 0;
+  font-weight: bold;
+}
+
+.answer,
+.thinking {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* "Spirit writing": the newest streamed text fades in with a ghostly glow. */
+.spirit {
+  animation: spirit-write 0.8s ease-out;
+}
+
+@keyframes spirit-write {
+  from {
+    opacity: 0.2;
+    text-shadow: 0 0 8px var(--text);
+  }
+  to {
+    opacity: 1;
+    text-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spirit {
+    animation: none;
+  }
+}
+
+.citations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip,
+.button {
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--bevel-light);
+  border-right-color: var(--bevel-dark);
+  border-bottom-color: var(--bevel-dark);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chunk {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  border-left: 2px solid var(--bevel-light);
+}
+
+.form,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field input {
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--bevel-light);
+  font: inherit;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.error {
+  margin: 0;
+  color: var(--error);
+}
+
+.root :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
