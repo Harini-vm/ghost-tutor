@@ -201,6 +201,80 @@
         "chatSessionId": "sess_db82ff0c-6f09-48ab-a2bb-7a8d8c442240",
         "timestamp": 1796239476079
       }
+    ],
+    "7.1 Implement the worker in `src/workers/index.ts`": [
+      {
+        "executionId": "0c9e3d7d-4f46-468c-a81b-adc32d72f4b6",
+        "chatSessionId": "sess_c4dbd008-9845-4b5f-9948-6577a0788512",
+        "timestamp": 1796239647138
+      },
+      {
+        "executionId": "0c9e3d7d-4f46-468c-a81b-adc32d72f4b6",
+        "chatSessionId": "sess_c4dbd008-9845-4b5f-9948-6577a0788512",
+        "timestamp": 1796239713721
+      }
+    ],
+    "7.2 Write unit test for worker cancellation": [
+      {
+        "executionId": "04cfb2b5-11ea-4d82-82c9-f81dde2edf31",
+        "chatSessionId": "sess_0fb60730-d379-478a-8dc2-2bb24bd93806",
+        "timestamp": 1796239738908
+      },
+      {
+        "executionId": "04cfb2b5-11ea-4d82-82c9-f81dde2edf31",
+        "chatSessionId": "sess_0fb60730-d379-478a-8dc2-2bb24bd93806",
+        "timestamp": 1796239772680
+      }
+    ],
+    "7. Implement the Index_Worker": [
+      {
+        "executionId": "04cfb2b5-11ea-4d82-82c9-f81dde2edf31",
+        "chatSessionId": "sess_0fb60730-d379-478a-8dc2-2bb24bd93806",
+        "timestamp": 1796239772834
+      }
+    ],
+    "8.1 Implement file validation helpers in `src/ui/features/insert-disc`": [
+      {
+        "executionId": "a32439d1-10ba-43ce-81af-20d29662f87e",
+        "chatSessionId": "sess_b02273a1-ef3f-4123-b791-4cbe1ef2548b",
+        "timestamp": 1796239842316
+      },
+      {
+        "executionId": "a32439d1-10ba-43ce-81af-20d29662f87e",
+        "chatSessionId": "sess_b02273a1-ef3f-4123-b791-4cbe1ef2548b",
+        "timestamp": 1796239902343
+      }
+    ],
+    "8.2 Write unit tests for file validation": [
+      {
+        "executionId": "d5e598f9-0442-4f1f-85ef-4bd597e436c1",
+        "chatSessionId": "sess_1d419f21-b332-498e-8e36-5eb216f59231",
+        "timestamp": 1796239932277
+      },
+      {
+        "executionId": "d5e598f9-0442-4f1f-85ef-4bd597e436c1",
+        "chatSessionId": "sess_1d419f21-b332-498e-8e36-5eb216f59231",
+        "timestamp": 1796239967625
+      }
+    ],
+    "8.3 Build the Insert Disc feature component and export it from `src/ui/features/insert-disc/index.ts`": [
+      {
+        "executionId": "c0605f5b-19b4-4e29-8ec9-ff334d52bc50",
+        "chatSessionId": "sess_d099f15b-03e6-4c8a-9cc3-7f7de95d92bd",
+        "timestamp": 1796239980756
+      },
+      {
+        "executionId": "c0605f5b-19b4-4e29-8ec9-ff334d52bc50",
+        "chatSessionId": "sess_d099f15b-03e6-4c8a-9cc3-7f7de95d92bd",
+        "timestamp": 1796240131693
+      }
+    ],
+    "8. Implement Insert_Disc_UI and wire everything together": [
+      {
+        "executionId": "c0605f5b-19b4-4e29-8ec9-ff334d52bc50",
+        "chatSessionId": "sess_d099f15b-03e6-4c8a-9cc3-7f7de95d92bd",
+        "timestamp": 1796240131839
+      }
     ]
   }
 }

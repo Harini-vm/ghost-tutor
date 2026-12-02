@@ -96,15 +96,15 @@ TypeScript implementation of the client-only ingestion pipeline: shared types, C
     - A simulated transaction failure leaves prior data unchanged
     - _Requirements: 7.1, 7.3, 8.3_
 
-- [ ] 7. Implement the Index_Worker
-  - [ ] 7.1 Implement the worker in `src/workers/index.ts`
+- [x] 7. Implement the Index_Worker
+  - [x] 7.1 Implement the worker in `src/workers/index.ts`
     - Handle `ingest` and `cancel` requests; compute `total_pages` up front, parse each file, chunk each page, post `progress` (processed_pages / total_pages) after each page
     - Review Fix 5: assign `id` (`crypto.randomUUID()`) and `discId` to every Chunk BEFORE building the index
     - Per-file try/catch posting `file-error` and continuing; `fatal-error` for anything else; check the cancel flag before each page and post `cancelled`; post `done` with chunks and index
     - Keep the message-handling logic in an exported function that takes a `postMessage` callback so it can be tested without a real Worker
     - _Requirements: 3.1, 3.2, 5.1, 5.2, 6.2, 6.4, 8.1, 8.2, 8.3_
 
-  - [ ] 7.2 Write unit test for worker cancellation
+  - [x] 7.2 Write unit test for worker cancellation
     - Cancel mid-run: the handler stops before the next page, posts `cancelled`, and no `done` message is sent
     - File: `tests/worker.test.ts`
     - _Requirements: 6.4, 6.5_
@@ -112,18 +112,18 @@ TypeScript implementation of the client-only ingestion pipeline: shared types, C
   - [ ]* 7.3 Write unit tests for progress fraction and bad-file continuation
     - _Requirements: 6.2, 8.1_
 
-- [ ] 8. Implement Insert_Disc_UI and wire everything together
-  - [ ] 8.1 Implement file validation helpers in `src/ui/features/insert-disc`
+- [x] 8. Implement Insert_Disc_UI and wire everything together
+  - [x] 8.1 Implement file validation helpers in `src/ui/features/insert-disc`
     - `.pdf`/`.md`/`.txt` accepted case-insensitively; others rejected with a message naming the file and listing supported formats
     - Size check against `DISC_SIZE_LIMIT` (existing total + new files) with a message showing current size and the limit
     - _Requirements: 2.1, 2.2, 2.3_
 
-  - [ ] 8.2 Write unit tests for file validation
+  - [x] 8.2 Write unit tests for file validation
     - `report.PDF` and `.TXT` accepted, `.docx` rejected with a named error; size boundary at limit-1, limit, limit+1
     - File: `tests/insert-disc-validation.test.ts`
     - _Requirements: 2.1, 2.2, 2.3_
 
-  - [ ] 8.3 Build the Insert Disc feature component and export it from `src/ui/features/insert-disc/index.ts`
+  - [x] 8.3 Build the Insert Disc feature component and export it from `src/ui/features/insert-disc/index.ts`
     - Create-disc form (name, subject) with inline validation errors
     - File picker using the validation helpers; on accept, start the worker, with progress displayed as `Math.round(fraction * 100)%` and a disc-drive reading animation
     - Cancel button posts `cancel` and discards partial results without calling `commitIngestion`

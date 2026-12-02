@@ -7,6 +7,10 @@
 
 .workspace {
   flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
   padding: var(--space-4);
 }
 
