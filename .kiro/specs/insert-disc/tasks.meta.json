@@ -139,6 +139,37 @@
         "chatSessionId": "sess_ee3680f8-b49d-4f4f-8c18-b5abd5660927",
         "timestamp": 1796238437785
       }
+    ],
+    "4.1 Implement `parse(file)` in `src/core/ingest`": [
+      {
+        "executionId": "981f24f5-29f2-438a-b99f-f9a2a185b0fc",
+        "chatSessionId": "sess_281c187f-ebf2-4fc2-af7f-4c89bef8e4ec",
+        "timestamp": 1796238507214
+      },
+      {
+        "executionId": "981f24f5-29f2-438a-b99f-f9a2a185b0fc",
+        "chatSessionId": "sess_281c187f-ebf2-4fc2-af7f-4c89bef8e4ec",
+        "timestamp": 1796238572639
+      }
+    ],
+    "4.2 Write unit test for `.md`/`.txt` parsing": [
+      {
+        "executionId": "7120d810-61d7-4006-983f-decb0924152f",
+        "chatSessionId": "sess_55234e57-c6a1-41b9-a277-e5320f0e4ca0",
+        "timestamp": 1796238615679
+      },
+      {
+        "executionId": "7120d810-61d7-4006-983f-decb0924152f",
+        "chatSessionId": "sess_55234e57-c6a1-41b9-a277-e5320f0e4ca0",
+        "timestamp": 1796238654428
+      }
+    ],
+    "4.3 Write Vitest test that parses a tiny fixture PDF": [
+      {
+        "executionId": "406ae41c-8854-4a06-9a05-d2ef5d5321be",
+        "chatSessionId": "sess_96150910-f2aa-4a4a-b320-685f4b53a165",
+        "timestamp": 1796238742961
+      }
     ]
   }
 }

@@ -10,6 +10,72 @@ export interface ParsedPage {
   text: string;
 }
 
+const extensionOf = (name: string): string => {
+  const dot = name.lastIndexOf('.');
+  return dot < 0 ? '' : name.slice(dot).toLowerCase();
+};
+
+async function parsePdf(file: File): Promise<ParsedPage[]> {
+  // Loaded lazily so text files never pull in pdf.js.
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+    'pdfjs-dist/build/pdf.worker.min.mjs',
+    import.meta.url,
+  ).toString();
+
+  const data = new Uint8Array(await file.arrayBuffer());
+  const task = pdfjs.getDocument({ data });
+  const doc = await task.promise;
+  const pages: ParsedPage[] = [];
+  try {
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const content = await page.getTextContent();
+      const text = content.items
+        .map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : ''))
+        .join('')
+        .trim();
+      page.cleanup();
+      if (text.length > 0) pages.push({ pageNumber: i, text });
+    }
+  } finally {
+    await task.destroy();
+  }
+  return pages;
+}
+
+/**
+ * Parse a supported file (.pdf, .md, .txt; case-insensitive) into pages.
+ * Pages without extractable text are omitted. Throws an Error with a
+ * plain-language message for corrupt files or files with no extractable text.
+ * Performs no network calls.
+ */
+export async function parse(file: File): Promise<ParsedPage[]> {
+  const ext = extensionOf(file.name);
+  let pages: ParsedPage[];
+  try {
+    if (ext === '.md' || ext === '.txt') {
+      const text = await file.text();
+      pages = text.trim().length > 0 ? [{ pageNumber: 1, text }] : [];
+    } else if (ext === '.pdf') {
+      pages = await parsePdf(file);
+    } else {
+      throw new Error(
+        `"${file.name}" is not a supported file type. Use a PDF, Markdown (.md) or text (.txt) file.`,
+      );
+    }
+  } catch (err) {
+    if (ext !== '.md' && ext !== '.txt' && ext !== '.pdf') throw err;
+    throw new Error(
+      `"${file.name}" could not be read. The file may be damaged or is not a valid ${ext.slice(1).toUpperCase()} file.`,
+    );
+  }
+  if (pages.length === 0) {
+    throw new Error(`"${file.name}" has no readable text, so there is nothing to study from it.`);
+  }
+  return pages;
+}
+
 export interface Chunk {
   id: string;
   discId: string;

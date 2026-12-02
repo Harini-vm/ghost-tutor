@@ -59,13 +59,13 @@ TypeScript implementation of the client-only ingestion pipeline: shared types, C
     - _Requirements: 5.4_
 
 - [ ] 4. Implement the Parser
-  - [ ] 4.1 Implement `parse(file)` in `src/core/ingest`
+  - [x] 4.1 Implement `parse(file)` in `src/core/ingest`
     - Case-insensitive extension dispatch; `.md`/`.txt` read as UTF-8 via `file.text()` into one page numbered 1
     - `.pdf` via `pdfjs-dist`; Review Fix 6: `GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString()`
     - Omit pages with no extractable text; throw a plain-language error for corrupt files and for files with no extractable text; no network calls in this module
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 8.1, 8.2_
 
-  - [ ] 4.2 Write unit test for `.md`/`.txt` parsing
+  - [x] 4.2 Write unit test for `.md`/`.txt` parsing
     - Verify a single page numbered 1 and that `.TXT` / `.MD` are accepted
     - File: `tests/parser.test.ts`
     - _Requirements: 3.2_
