@@ -7,6 +7,14 @@
     "2.3 Write property test for page validity": {
       "status": "passed",
       "lastRunTimestamp": 1796238067379
+    },
+    "3.2 Write property test for BM25 search finds a containing chunk": {
+      "status": "passed",
+      "lastRunTimestamp": 1796238303184
+    },
+    "3.3 Write property test for BM25 serialization round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796238392521
     }
   },
   "executionHistory": {
@@ -75,6 +83,61 @@
         "executionId": "0d447884-84b4-48d8-8308-fb3cae5b7a8d",
         "chatSessionId": "sess_57b802fa-6327-4cf2-be15-e733a9a683f8",
         "timestamp": 1796238129289
+      }
+    ],
+    "3.1 Implement tokenizer, `build`, `search`, `serialize`, `deserialize` in `src/core/retrieve`": [
+      {
+        "executionId": "4b22c429-10f2-446d-999b-0b5845c02d27",
+        "chatSessionId": "sess_38a866b4-838e-43c7-9586-bc41b31f52bc",
+        "timestamp": 1796238175669
+      },
+      {
+        "executionId": "4b22c429-10f2-446d-999b-0b5845c02d27",
+        "chatSessionId": "sess_38a866b4-838e-43c7-9586-bc41b31f52bc",
+        "timestamp": 1796238230317
+      }
+    ],
+    "3.2 Write property test for BM25 search finds a containing chunk": [
+      {
+        "executionId": "27f001cc-d768-4588-be69-d07a423e5d43",
+        "chatSessionId": "sess_98f5a537-2a53-4f3a-8681-8bfa4489ce76",
+        "timestamp": 1796238275764
+      },
+      {
+        "executionId": "27f001cc-d768-4588-be69-d07a423e5d43",
+        "chatSessionId": "sess_98f5a537-2a53-4f3a-8681-8bfa4489ce76",
+        "timestamp": 1796238311303
+      }
+    ],
+    "3.3 Write property test for BM25 serialization round trip": [
+      {
+        "executionId": "1ec60204-eadd-498e-a7e8-488e2f52ed9f",
+        "chatSessionId": "sess_f8fda1f3-02a4-4da3-8120-14cf629ff205",
+        "timestamp": 1796238359432
+      },
+      {
+        "executionId": "1ec60204-eadd-498e-a7e8-488e2f52ed9f",
+        "chatSessionId": "sess_f8fda1f3-02a4-4da3-8120-14cf629ff205",
+        "timestamp": 1796238400021
+      }
+    ],
+    "3.4 Write unit test indexing and searching the word \"constructor\"": [
+      {
+        "executionId": "913e93cd-9516-4a53-b0eb-6dc1f4cc274a",
+        "chatSessionId": "sess_ee3680f8-b49d-4f4f-8c18-b5abd5660927",
+        "timestamp": 1796238407977
+      },
+      {
+        "executionId": "913e93cd-9516-4a53-b0eb-6dc1f4cc274a",
+        "chatSessionId": "sess_ee3680f8-b49d-4f4f-8c18-b5abd5660927",
+        "timestamp": 1796238437612
+      }
+    ],
+    "3. Implement the BM25 Indexer": [
+      {
+        "executionId": "913e93cd-9516-4a53-b0eb-6dc1f4cc274a",
+        "chatSessionId": "sess_ee3680f8-b49d-4f4f-8c18-b5abd5660927",
+        "timestamp": 1796238437785
       }
     ]
   }

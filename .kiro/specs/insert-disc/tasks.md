@@ -33,24 +33,24 @@ TypeScript implementation of the client-only ingestion pipeline: shared types, C
     - **Property 3: Chunk size bound**
     - **Validates: Requirements 4.8, 4.4**
 
-- [ ] 3. Implement the BM25 Indexer
-  - [ ] 3.1 Implement tokenizer, `build`, `search`, `serialize`, `deserialize` in `src/core/retrieve`
+- [x] 3. Implement the BM25 Indexer
+  - [x] 3.1 Implement tokenizer, `build`, `search`, `serialize`, `deserialize` in `src/core/retrieve`
     - Review Fix 3: tokenizer lowercases and splits on `/[^\p{L}\p{N}]+/u`, dropping empty tokens; export it for reuse by tests
     - Review Fix 1: idf = ln(1 + (N - n + 0.5) / (n + 0.5)); k1 = 1.2, b = 0.75
     - Review Fix 2: create `termFrequencies` and `docFrequency` with `Object.create(null)` and read with `Object.hasOwn(obj, term) ? obj[term] : 0`
     - Keep the index a plain JSON-serializable object, one index per `discId`
     - _Requirements: 5.1, 5.3, 5.4, 5.5_
 
-  - [ ] 3.2 Write property test for BM25 search finds a containing chunk
+  - [x] 3.2 Write property test for BM25 search finds a containing chunk
     - File: `tests/bm25.property.test.ts`; pick the term from the tokenizer output of a generated chunk (Review Fix 3)
     - **Property 4: BM25 search finds a containing chunk**
     - **Validates: Requirements 5.3**
 
-  - [ ] 3.3 Write property test for BM25 serialization round trip
+  - [x] 3.3 Write property test for BM25 serialization round trip
     - **Property 5: BM25 index serialization round trip**
     - **Validates: Requirements 5.5**
 
-  - [ ] 3.4 Write unit test indexing and searching the word "constructor"
+  - [x] 3.4 Write unit test indexing and searching the word "constructor"
     - Also cover "toString" to confirm prototype-safe maps
     - File: `tests/bm25.test.ts`
     - _Requirements: 5.3_
