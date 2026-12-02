@@ -81,7 +81,7 @@ Build bottom-up: pure retrieval/grounding/prompt logic, then chat persistence, t
     - Cover tokens, done, stop, and error messages
     - _Requirements: 4.7, 6.1, 6.6_
 
-- [ ] 6. Séance UI in `src/ui/features/seance`
+- [x] 6. Séance UI in `src/ui/features/seance`
   - [x] 6.1 Build the Séance window component
     - Load the Disc's index, chunks, and Chat_History on open and render saved turns in order
     - Reject blank questions with an inline error and no retrieval
@@ -101,11 +101,11 @@ Build bottom-up: pure retrieval/grounding/prompt logic, then chat persistence, t
     - Make no network calls with question or Chunk text
     - _Requirements: 4.2a, 4.3, 4.4, 4.6, 4.7, 5.1, 5.2_
 
-  - [-] 6.3 Add "spirit writing" styling
+  - [x] 6.3 Add "spirit writing" styling
     - Add a CSS module animation for the newest streamed text, disabled under `prefers-reduced-motion`
     - _Requirements: 6.2, 6.3_
 
-  - [ ] 6.4 Write UI unit tests for the WebGPU gate and Stop (required, Review Fix 9)
+  - [x] 6.4 Write UI unit tests for the WebGPU gate and Stop (required, Review Fix 9)
     - WebGPU missing shows the Chrome/Edge message and never starts a download
     - Stop keeps and saves the partial answer
     - _Requirements: 5.1, 5.2, 6.6_
@@ -114,8 +114,8 @@ Build bottom-up: pure retrieval/grounding/prompt logic, then chat persistence, t
     - Cover the thinking indicator, save failure keeping the conversation, load/generation error text, and the reduced-motion class
     - _Requirements: 4.7, 5.1, 5.2, 6.3, 6.5, 6.6, 7.4_
 
-- [ ] 7. Wire into the desktop
-  - [ ] 7.1 Open a Séance window from My Discs
+- [x] 7. Wire into the desktop
+  - [x] 7.1 Open a Séance window from My Discs
     - Make clicking a Disc in My Discs open a Séance window for that Disc via `src/ui/desktop`
     - Export the feature from `src/ui/features/seance/index.ts`
     - _Requirements: 0.1_

@@ -71,3 +71,15 @@
     border-width: 0;
   }
 }
+
+.titleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.close {
+  font: inherit;
+  cursor: pointer;
+}

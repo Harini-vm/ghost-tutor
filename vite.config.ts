@@ -9,6 +9,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // The WebLLM runtime chunk is larger than Workbox's 2 MiB default; precache it so the app works offline.
+      workbox: { maximumFileSizeToCacheInBytes: 10 * 1024 * 1024 },
       manifest: {
         name: 'Ghost Tutor',
         short_name: 'Ghost Tutor',

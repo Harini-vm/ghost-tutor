@@ -195,6 +195,49 @@
         "executionId": "c8307352-3fe5-4cbe-a440-d57cebb5da73",
         "chatSessionId": "sess_68eec4fa-d073-41ce-8522-f009b6fd3b6a",
         "timestamp": 1796243549750
+      },
+      {
+        "executionId": "c8307352-3fe5-4cbe-a440-d57cebb5da73",
+        "chatSessionId": "sess_68eec4fa-d073-41ce-8522-f009b6fd3b6a",
+        "timestamp": 1796243631047
+      }
+    ],
+    "6.4 Write UI unit tests for the WebGPU gate and Stop (required, Review Fix 9)": [
+      {
+        "executionId": "74298662-21bc-4e72-97de-43b33c489778",
+        "chatSessionId": "sess_e5e7d5a8-98ab-4bf3-86f5-22ded7eb25f3",
+        "timestamp": 1796243653085
+      },
+      {
+        "executionId": "74298662-21bc-4e72-97de-43b33c489778",
+        "chatSessionId": "sess_e5e7d5a8-98ab-4bf3-86f5-22ded7eb25f3",
+        "timestamp": 1796243697182
+      }
+    ],
+    "6. Séance UI in `src/ui/features/seance`": [
+      {
+        "executionId": "74298662-21bc-4e72-97de-43b33c489778",
+        "chatSessionId": "sess_e5e7d5a8-98ab-4bf3-86f5-22ded7eb25f3",
+        "timestamp": 1796243697224
+      }
+    ],
+    "7.1 Open a Séance window from My Discs": [
+      {
+        "executionId": "99cf0a4f-3d8f-42f4-9d43-1e1cc3ed0482",
+        "chatSessionId": "sess_26786530-b457-420e-99f4-11ad02b6f7f6",
+        "timestamp": 1796243716241
+      },
+      {
+        "executionId": "99cf0a4f-3d8f-42f4-9d43-1e1cc3ed0482",
+        "chatSessionId": "sess_26786530-b457-420e-99f4-11ad02b6f7f6",
+        "timestamp": 1796243781154
+      }
+    ],
+    "7. Wire into the desktop": [
+      {
+        "executionId": "99cf0a4f-3d8f-42f4-9d43-1e1cc3ed0482",
+        "chatSessionId": "sess_26786530-b457-420e-99f4-11ad02b6f7f6",
+        "timestamp": 1796243781195
       }
     ]
   }
