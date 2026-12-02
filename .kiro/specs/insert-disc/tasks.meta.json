@@ -170,6 +170,37 @@
         "chatSessionId": "sess_96150910-f2aa-4a4a-b320-685f4b53a165",
         "timestamp": 1796238742961
       }
+    ],
+    "6.1 Implement `src/core/db` and `src/core/disc`": [
+      {
+        "executionId": "06f42670-fd54-41fb-b37f-a81fc37dfcc3",
+        "chatSessionId": "sess_c1668e70-d547-4d44-8d33-107ae0d030db",
+        "timestamp": 1796239329710
+      },
+      {
+        "executionId": "06f42670-fd54-41fb-b37f-a81fc37dfcc3",
+        "chatSessionId": "sess_c1668e70-d547-4d44-8d33-107ae0d030db",
+        "timestamp": 1796239387088
+      }
+    ],
+    "6.2 Write unit tests for Disc_Store with `fake-indexeddb`": [
+      {
+        "executionId": "cbe53b9e-5723-4708-b924-5247a12f838a",
+        "chatSessionId": "sess_db82ff0c-6f09-48ab-a2bb-7a8d8c442240",
+        "timestamp": 1796239422900
+      },
+      {
+        "executionId": "cbe53b9e-5723-4708-b924-5247a12f838a",
+        "chatSessionId": "sess_db82ff0c-6f09-48ab-a2bb-7a8d8c442240",
+        "timestamp": 1796239475956
+      }
+    ],
+    "6. Implement Disc_Store and IndexedDB layer": [
+      {
+        "executionId": "cbe53b9e-5723-4708-b924-5247a12f838a",
+        "chatSessionId": "sess_db82ff0c-6f09-48ab-a2bb-7a8d8c442240",
+        "timestamp": 1796239476079
+      }
     ]
   }
 }

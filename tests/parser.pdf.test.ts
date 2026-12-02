@@ -29,7 +29,7 @@ describe('parse: PDF fixture', () => {
     const pages = await parse(file);
 
     expect(pages.map((p) => p.pageNumber)).toEqual([1, 2]);
-    expect(pages[0].text).toBe('Alpha page one photosynthesis');
-    expect(pages[1].text).toBe('Beta page two mitochondria');
+    expect(pages[0]?.text).toBe('Alpha page one photosynthesis');
+    expect(pages[1]?.text).toBe('Beta page two mitochondria');
   });
 });

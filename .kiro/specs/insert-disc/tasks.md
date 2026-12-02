@@ -80,13 +80,13 @@ TypeScript implementation of the client-only ingestion pipeline: shared types, C
 - [ ] 5. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 6. Implement Disc_Store and IndexedDB layer
-  - [ ] 6.1 Implement `src/core/db` and `src/core/disc`
+- [x] 6. Implement Disc_Store and IndexedDB layer
+  - [x] 6.1 Implement `src/core/db` and `src/core/disc`
     - `idb` database `ghost-tutor` with stores `discs` (key `id`), `chunks` (key `id`, index `discId`), `indexes` (key `discId`)
     - `createDisc` (rejects blank name/subject before touching the DB; id via `crypto.randomUUID()`), `listDiscs`, `getDisc`, `addFilesMeta`, `commitIngestion` (chunks + index + disc metadata in one transaction)
     - _Requirements: 1.1, 1.2, 1.3, 2.4, 7.1, 7.2, 7.3, 8.3_
 
-  - [ ] 6.2 Write unit tests for Disc_Store with `fake-indexeddb`
+  - [x] 6.2 Write unit tests for Disc_Store with `fake-indexeddb`
     - Blank or whitespace name/subject is rejected and no Disc is created
     - Created discs are returned unchanged by a fresh `listDiscs`
     - File: `tests/disc-store.test.ts`
