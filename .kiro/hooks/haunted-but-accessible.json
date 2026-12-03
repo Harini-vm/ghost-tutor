@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Haunted but accessible",
+      "trigger": "PostFileSave",
+      "action": {
+        "type": "agent",
+        "prompt": "Check the saved UI file against .kiro/steering/ui-haunting.md for accessibility: keyboard focus, WCAG AA contrast, prefers-reduced-motion. List problems only; do not edit files."
+      },
+      "description": "Reviews saved UI files against the ui-haunting steering doc for accessibility.",
+      "matcher": "src[\\\\/]ui[\\\\/].*\\.tsx$",
+      "enabled": true
+    }
+  ]
+}

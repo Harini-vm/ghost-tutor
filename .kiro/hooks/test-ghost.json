@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Test ghost",
+      "trigger": "PostFileSave",
+      "action": {
+        "type": "command",
+        "command": "npx vitest --run"
+      },
+      "description": "Runs all unit tests whenever a core logic file is saved.",
+      "matcher": "src[\\\\/]core[\\\\/].*\\.ts$",
+      "timeout": 120,
+      "enabled": true
+    }
+  ]
+}
