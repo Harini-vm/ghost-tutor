@@ -171,32 +171,32 @@ The plan has 10 required top-level tasks. Unit tests and the fixture, timing and
     - Follow the patterns in `seance-ui.test.tsx`. Cover number-key selection, one answer per question, "From:" present and absent, "Fill in the blank:" instruction, Next focus, End_Screen heading focus, Escape closing without a save call, the save-failure message, and the radiogroup labelling and live-region text.
     - _Requirements: 6.3, 6.6, 6.7, 6.8, 7.7, 8.8, 10.1, 10.3, 10.4, 12.1_
 
-- [ ] 8. Séance integration, styling and accessibility
-  - [ ] 8.1 Wire the Pop_Quiz_Button into `src/ui/features/seance/Seance.tsx`
+- [x] 8. Séance integration, styling and accessibility
+  - [x] 8.1 Wire the Pop_Quiz_Button into `src/ui/features/seance/Seance.tsx`
     - Add a "Pop Quiz" dock button, disabled while `generating` with `aria-describedby` pointing at a visually hidden reason, and kept enabled when the full ghost is not ready.
     - On click, render `QuizScreenLazy` inside the Séance `Window` under `Suspense` with the themed fallback. Pass `chunks`, `index`, `fullGhostReady` and `backend`, and let `onClose` return to the conversation with no store write.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 3.1, 11.4, 11.5_
 
-  - [ ] 8.2 Finish `quiz.module.css` and mascot wiring
+  - [x] 8.2 Finish `quiz.module.css` and mascot wiring
     - Use only tokens from `tokens.css`, a visible focus ring on every interactive element, and a single scrolling content area with a non-scrolling header so a Question, its 4 Choices and Next fit at 1366×768 without horizontal scroll.
     - Under 768px, show a full-bleed sheet with choices at least 44px tall.
     - Wire `GhostMascot` moods (`answering`, `idle`, `silent`) with the `scene-motion` timings, and remove all animation and transitions under `prefers-reduced-motion: reduce`.
     - _Requirements: 10.2, 10.5, 10.6, 10.7, 10.8, 10.9_
 
-  - [ ] 8.3 Write Séance tests for the button
+  - [x] 8.3 Write Séance tests for the button
     - Add cases to the existing Séance UI tests: Pop Quiz button is present, disabled with a description while generating, enabled when the ghost is not ready, and reduced-motion suppresses the mood animation classes.
     - _Requirements: 1.1, 1.3, 1.4, 10.5, 11.4, 12.1_
 
-- [ ] 9. End-to-end and purity checks
-  - [ ] 9.1 Write the Playwright flow in `e2e/pop-quiz.spec.ts`
+- [x] 9. End-to-end and purity checks
+  - [x] 9.1 Write the Playwright flow in `e2e/pop-quiz.spec.ts`
     - Open the demo disc, start Pop Quiz in whisper mode, answer 5 Questions with the keyboard, and assert the End_Screen "S/N — message" heading.
     - _Requirements: 12.5, 12.6_
 
-  - [ ] 9.2 Write the purity test in `tests/quiz-purity.test.ts`
+  - [x] 9.2 Write the purity test in `tests/quiz-purity.test.ts`
     - Read every file under `src/core/quiz/` and assert there are no React imports, no `fetch`, `XMLHttpRequest` or `WebSocket` use, and no `any` type annotations.
     - _Requirements: 2.6, 11.2, 11.3_
 
-- [ ] 10. Final checkpoint - Ensure all tests pass
+- [x] 10. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

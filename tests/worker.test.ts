@@ -22,9 +22,7 @@ describe('worker cancellation', () => {
     const file = new File([bytes], 'two-page.pdf', { type: 'application/pdf' });
 
     const messages: WorkerResponse[] = [];
-    // eslint-disable-next-line prefer-const
-    let handler: ReturnType<typeof createWorkerHandler>;
-    handler = createWorkerHandler((m) => {
+    const handler: ReturnType<typeof createWorkerHandler> = createWorkerHandler((m) => {
       messages.push(m);
       // Cancel as soon as the first page has been processed (mid-run).
       if (m.type === 'progress' && messages.filter((x) => x.type === 'progress').length === 1) {

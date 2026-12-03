@@ -289,6 +289,92 @@
         "chatSessionId": "sess_77a16ae6-b90b-4611-85d8-cb24eaa05abf",
         "timestamp": 1796326494059
       }
+    ],
+    "8.1 Wire the Pop_Quiz_Button into `src/ui/features/seance/Seance.tsx`": [
+      {
+        "executionId": "3e3d3f29-6c2d-4353-9e10-99add93bd833",
+        "chatSessionId": "sess_09700064-6d5a-4f77-b74a-8649b42c0229",
+        "timestamp": 1796326643637
+      },
+      {
+        "executionId": "3e3d3f29-6c2d-4353-9e10-99add93bd833",
+        "chatSessionId": "sess_09700064-6d5a-4f77-b74a-8649b42c0229",
+        "timestamp": 1796326791187
+      }
+    ],
+    "8.2 Finish `quiz.module.css` and mascot wiring": [
+      {
+        "executionId": "3e3d3f29-6c2d-4353-9e10-99add93bd833",
+        "chatSessionId": "sess_09700064-6d5a-4f77-b74a-8649b42c0229",
+        "timestamp": 1796326647982
+      },
+      {
+        "executionId": "3e3d3f29-6c2d-4353-9e10-99add93bd833",
+        "chatSessionId": "sess_09700064-6d5a-4f77-b74a-8649b42c0229",
+        "timestamp": 1796326791288
+      }
+    ],
+    "8.3 Write Séance tests for the button": [
+      {
+        "executionId": "3e3d3f29-6c2d-4353-9e10-99add93bd833",
+        "chatSessionId": "sess_09700064-6d5a-4f77-b74a-8649b42c0229",
+        "timestamp": 1796326793985
+      },
+      {
+        "executionId": "3e3d3f29-6c2d-4353-9e10-99add93bd833",
+        "chatSessionId": "sess_09700064-6d5a-4f77-b74a-8649b42c0229",
+        "timestamp": 1796326875872
+      }
+    ],
+    "8. Séance integration, styling and accessibility": [
+      {
+        "executionId": "3e3d3f29-6c2d-4353-9e10-99add93bd833",
+        "chatSessionId": "sess_09700064-6d5a-4f77-b74a-8649b42c0229",
+        "timestamp": 1796326875936
+      }
+    ],
+    "9.1 Write the Playwright flow in `e2e/pop-quiz.spec.ts`": [
+      {
+        "executionId": "673448a7-157e-462e-9e6e-fe5f6600b21c",
+        "chatSessionId": "sess_bf352643-3da9-4819-8bee-224667482ee3",
+        "timestamp": 1796326891968
+      },
+      {
+        "executionId": "673448a7-157e-462e-9e6e-fe5f6600b21c",
+        "chatSessionId": "sess_bf352643-3da9-4819-8bee-224667482ee3",
+        "timestamp": 1796327036645
+      }
+    ],
+    "9.2 Write the purity test in `tests/quiz-purity.test.ts`": [
+      {
+        "executionId": "673448a7-157e-462e-9e6e-fe5f6600b21c",
+        "chatSessionId": "sess_bf352643-3da9-4819-8bee-224667482ee3",
+        "timestamp": 1796326892602
+      },
+      {
+        "executionId": "673448a7-157e-462e-9e6e-fe5f6600b21c",
+        "chatSessionId": "sess_bf352643-3da9-4819-8bee-224667482ee3",
+        "timestamp": 1796327037243
+      }
+    ],
+    "9. End-to-end and purity checks": [
+      {
+        "executionId": "673448a7-157e-462e-9e6e-fe5f6600b21c",
+        "chatSessionId": "sess_bf352643-3da9-4819-8bee-224667482ee3",
+        "timestamp": 1796327037294
+      }
+    ],
+    "10. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "16694452-8573-4438-b58e-44cc0090337e",
+        "chatSessionId": "sess_6c85428f-e7c5-4b18-ba24-5c3c151d00f7",
+        "timestamp": 1796327048562
+      },
+      {
+        "executionId": "16694452-8573-4438-b58e-44cc0090337e",
+        "chatSessionId": "sess_6c85428f-e7c5-4b18-ba24-5c3c151d00f7",
+        "timestamp": 1796327219003
+      }
     ]
   }
 }

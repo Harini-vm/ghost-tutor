@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { loadHistory as defaultLoadHistory, saveTurn as defaultSaveTurn } from '../../../core/chat';
 import type { ChatTurn } from '../../../core/chat';
@@ -18,6 +18,7 @@ import {
 } from '../../../core/llm';
 import type { LlmBackend } from '../../../core/llm';
 import { GhostMascot } from '../../three/GhostMascot';
+import { QuizScreenLazy } from '../quiz';
 import { SILENT_SECONDS, SWIRL_SECONDS } from '../../three/scene-motion';
 import type { GhostMood } from '../../three/scene-motion';
 import {
@@ -118,6 +119,10 @@ function rememberWhisperMode(): void {
 }
 export const THINKING_TEXT = 'The ghost is thinking…';
 
+export const POP_QUIZ_LABEL = 'Pop Quiz';
+export const POP_QUIZ_DISABLED_REASON = 'Pop Quiz is unavailable while the ghost is answering your question.';
+export const QUIZ_LOADING_TEXT = 'The ghost is writing your quiz…';
+
 /** A turn as shown on screen; `sources` is only known for turns asked this session. */
 interface ViewTurn extends ChatTurn {
   sources?: RetrievedChunk[];
@@ -154,6 +159,9 @@ export function Seance({
   const whisperMode = !fullGhostReady;
   const [allChunks, setAllChunks] = useState<Chunk[]>([]);
   const [opened, setOpened] = useState<string | null>(null);
+  // Set on click so the quiz gets the index and backend as they are then; null while the conversation shows.
+  const [quiz, setQuiz] = useState<{ index: BM25Index | undefined; backend: LlmBackend | undefined } | null>(null);
+  const quizOpen = quiz !== null;
 
   const indexRef = useRef<BM25Index | undefined>(undefined);
   const chunksRef = useRef<Map<string, Chunk>>(new Map());
@@ -178,7 +186,7 @@ export function Seance({
     if (!list) return;
     stickToBottom.current = true;
     list.scrollTop = list.scrollHeight;
-  }, [turns.length]);
+  }, [turns.length, quizOpen]);
   useEffect(() => {
     const list = listRef.current;
     if (list && stickToBottom.current) list.scrollTop = list.scrollHeight;
@@ -411,6 +419,29 @@ export function Seance({
       .map((c) => c.text);
   }
 
+  if (quiz) {
+    return (
+      <div className={styles.root}>
+        <Suspense
+          fallback={
+            <p role="status" className={styles.note}>
+              {QUIZ_LOADING_TEXT}
+            </p>
+          }
+        >
+          <QuizScreenLazy
+            discId={discId}
+            chunks={allChunks}
+            index={quiz.index}
+            fullGhostReady={fullGhostReady}
+            backend={quiz.backend}
+            onClose={() => setQuiz(null)}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.root}>
       <div className={styles.stage}>
@@ -529,6 +560,20 @@ export function Seance({
           >
             Ask
           </button>
+          <button
+            type="button"
+            className={styles.button}
+            disabled={generating}
+            aria-describedby={generating ? 'pop-quiz-disabled-reason' : undefined}
+            onClick={() => setQuiz({ index: indexRef.current, backend: backendRef.current ?? backend })}
+          >
+            {POP_QUIZ_LABEL}
+          </button>
+          {generating && (
+            <span id="pop-quiz-disabled-reason" className={styles.visuallyHidden}>
+              {POP_QUIZ_DISABLED_REASON}
+            </span>
+          )}
           {generating && (
             <button type="button" className={styles.button} onClick={onStop}>
               Stop

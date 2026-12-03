@@ -76,6 +76,7 @@ export async function parse(file: File): Promise<ParsedPage[]> {
     if (ext !== '.md' && ext !== '.txt' && ext !== '.pdf') throw err;
     throw new Error(
       `"${file.name}" could not be read. The file may be damaged or is not a valid ${ext.slice(1).toUpperCase()} file.`,
+      { cause: err },
     );
   }
   if (pages.length === 0) {

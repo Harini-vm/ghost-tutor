@@ -1,10 +1,14 @@
-import { Fragment, useEffect, useId, useRef } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import type { Chunk } from '../../../core/ingest';
 import type { LlmBackend } from '../../../core/llm';
 import { findTermOffsets, GHOST_TIMEOUT_SECONDS, QUIZ_SIZE, scoreMessage } from '../../../core/quiz';
 import type { Question } from '../../../core/quiz';
 import type { BM25Index } from '../../../core/retrieve';
+import { usePrefersReducedMotion } from '../../desktop/use-prefers-reduced-motion';
+import { GhostMascot } from '../../three/GhostMascot';
+import { SILENT_SECONDS, SWIRL_SECONDS } from '../../three/scene-motion';
+import type { GhostMood } from '../../three/scene-motion';
 import styles from './quiz.module.css';
 import { useQuizSession } from './use-quiz-session';
 
@@ -48,6 +52,29 @@ export default function QuizScreen(props: QuizScreenProps): ReactElement {
   const answeredNow = state.phase === 'question' && state.answered !== undefined;
   const choiceCount = state.phase === 'question' ? (state.questions[state.index]?.choices.length ?? 0) : 0;
   const { select } = session;
+  const reduced = usePrefersReducedMotion();
+  const feedback: 'right' | 'wrong' | undefined =
+    state.phase === 'question' && state.answered !== undefined ? (state.answered.correct ? 'right' : 'wrong') : undefined;
+  const pulseKey = feedback === undefined ? '' : `${questionIndex}:${feedback}`;
+  const [spentKey, setSpentKey] = useState('');
+
+  // A wrong answer briefly silences the ghost; a right one makes it swirl. Timings come from scene-motion.
+  useEffect(() => {
+    if (pulseKey === '' || reduced) return;
+    const ms = (feedback === 'right' ? SWIRL_SECONDS : SILENT_SECONDS) * 1000;
+    const timer = setTimeout(() => setSpentKey(pulseKey), ms);
+    return () => clearTimeout(timer);
+  }, [pulseKey, feedback, reduced]);
+
+  const pulse: GhostMood | undefined =
+    pulseKey === '' || pulseKey === spentKey ? undefined : feedback === 'right' ? 'answering' : 'silent';
+
+  // Without motion the mascot stays on its still idle frame.
+  const mood: GhostMood = reduced ? 'idle' : (pulse ?? (state.phase === 'loading' && session.generationMode === 'ghost' ? 'answering' : 'idle'));  const mascot = (
+    <div className={styles.mascot}>
+      <GhostMascot mood={mood} />
+    </div>
+  );
 
   // Focus the prompt whenever a question screen mounts, including question 1.
   useEffect(() => {
@@ -99,6 +126,7 @@ export default function QuizScreen(props: QuizScreenProps): ReactElement {
     return (
       <section className={styles.root} aria-label="Pop Quiz">
         <div className={styles.content}>
+          {mascot}
           <div role="status">
             <h2 ref={loadingRef} tabIndex={-1} className={styles.heading}>
               The ghost is writing your quiz…
@@ -192,6 +220,7 @@ export default function QuizScreen(props: QuizScreenProps): ReactElement {
     <section className={styles.root} aria-label="Pop Quiz">
       <header className={styles.header}>
         <div className={styles.meta}>
+          {mascot}
           <span className={styles.progress}>
             Question {state.index + 1} of {total}
           </span>

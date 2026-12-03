@@ -3,6 +3,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
   Seance,
+  POP_QUIZ_DISABLED_REASON,
+  POP_QUIZ_LABEL,
   SUMMON_LABEL,
   SUMMON_NOTE,
   WHISPER_MODE_KEY,
@@ -435,5 +437,110 @@ describe('Seance streamed answers', () => {
     expect(prompt.user).toContain('Mitochondria — Release usable energy.');
     expect(prompt.user).not.toMatch(/[|*]/);
     expect(prompt.system).toContain('Answer in 1-3 short plain sentences. No Markdown, no tables, no bullet points.');
+  });
+});
+
+describe('Seance Pop Quiz button', () => {
+  const popQuiz = () =>
+    [...container.querySelectorAll('button')].find((b) => b.textContent === POP_QUIZ_LABEL) as HTMLButtonElement | undefined;
+  const mood = () => container.querySelector('[data-mood]')?.getAttribute('data-mood');
+
+  function setReducedMotion(reduced: boolean): void {
+    window.matchMedia = ((query: string) => ({
+      matches: reduced && query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+  }
+
+  const originalMatchMedia = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  // A backend whose answer never finishes, so the ghost stays busy.
+  function stuckBackend(): LlmBackend {
+    return {
+      init: vi.fn(async () => undefined),
+      generate: vi.fn(() => new Promise<void>(() => undefined)),
+    } as unknown as LlmBackend;
+  }
+
+  it('is present and enabled when the ghost is not ready (whisper mode)', async () => {
+    delete (navigator as { gpu?: unknown }).gpu;
+    await act(async () => {
+      root.render(<Seance discId="d1" stores={makeStores()} isModelCached={async () => false} />);
+    });
+    await flush();
+    expect(popQuiz()).toBeDefined();
+    expect(popQuiz()!.disabled).toBe(false);
+    expect(popQuiz()!.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('is disabled while generating, described by a hidden reason, and enabled again afterwards', async () => {
+    (navigator as { gpu?: unknown }).gpu = {};
+    let finish: () => void = () => undefined;
+    const backend = {
+      init: vi.fn(async () => undefined),
+      generate: vi.fn(
+        (_prompt: unknown, options: GenerateOptions) =>
+          new Promise<void>((resolve) => {
+            options.onToken('Energy');
+            finish = resolve;
+          }),
+      ),
+    } as unknown as LlmBackend;
+    await act(async () => {
+      root.render(<Seance discId="d1" backend={backend} stores={makeStores()} isModelCached={async () => true} />);
+    });
+    await flush();
+    await ask('mitochondria energy');
+
+    expect(popQuiz()!.disabled).toBe(true);
+    const reasonId = popQuiz()!.getAttribute('aria-describedby');
+    expect(reasonId).toBeTruthy();
+    expect(container.querySelector(`#${reasonId}`)?.textContent).toBe(POP_QUIZ_DISABLED_REASON);
+
+    await act(async () => {
+      finish();
+    });
+    await flush();
+    expect(popQuiz()!.disabled).toBe(false);
+    expect(popQuiz()!.hasAttribute('aria-describedby')).toBe(false);
+    expect(container.querySelector(`#${reasonId}`)).toBeNull();
+  });
+
+  async function openQuizWithFullGhost(): Promise<void> {
+    (navigator as { gpu?: unknown }).gpu = {};
+    await act(async () => {
+      root.render(
+        <Seance discId="d1" backend={stuckBackend()} stores={makeStores()} isModelCached={async () => true} />,
+      );
+    });
+    await flush();
+    await act(async () => {
+      popQuiz()!.click();
+    });
+    // The quiz screen is lazy loaded; give the import time to settle.
+    for (let i = 0; i < 100 && !container.querySelector('section[aria-label="Pop Quiz"]'); i += 1) {
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+    }
+  }
+
+  it('shows the quiz mascot animating while a full-ghost quiz is written', async () => {
+    setReducedMotion(false);
+    await openQuizWithFullGhost();
+    expect(container.querySelector('section[aria-label="Pop Quiz"]')).not.toBeNull();
+    expect(mood()).toBe('answering');
+  });
+
+  it('keeps the quiz mascot on idle under prefers-reduced-motion', async () => {
+    setReducedMotion(true);
+    await openQuizWithFullGhost();
+    expect(container.querySelector('section[aria-label="Pop Quiz"]')).not.toBeNull();
+    expect(mood()).toBe('idle');
   });
 });
