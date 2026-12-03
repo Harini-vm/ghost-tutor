@@ -316,3 +316,33 @@ describe('Seance optional summon', () => {
     expect(generate).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Seance ghost mood', () => {
+  const mood = () => container.querySelector('[data-mood]')?.getAttribute('data-mood');
+  const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+
+  async function openWithoutGpu() {
+    delete (navigator as { gpu?: unknown }).gpu;
+    await act(async () => {
+      root.render(<Seance discId="d1" stores={makeStores()} isModelCached={async () => false} />);
+    });
+    await flush();
+  }
+
+  it('is idle at first, goes silent for 1.5 s on a silent reply, then idle again', async () => {
+    await openWithoutGpu();
+    expect(mood()).toBe('idle');
+    await ask('quantum chromodynamics');
+    expect(mood()).toBe('silent');
+    await wait(1600);
+    expect(mood()).toBe('idle');
+  });
+
+  it('is answering for 1.5 s after a whisper answer, then idle again', async () => {
+    await openWithoutGpu();
+    await ask('mitochondria energy');
+    expect(mood()).toBe('answering');
+    await wait(1600);
+    expect(mood()).toBe('idle');
+  });
+});

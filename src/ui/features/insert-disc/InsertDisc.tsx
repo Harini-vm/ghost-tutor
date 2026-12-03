@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { addFilesMeta, commitIngestion, createDisc } from '../../../core/disc';
 import type { Disc } from '../../../core/disc';
 import type { WorkerRequest, WorkerResponse } from '../../../workers';
+import { IngestDisc } from '../../three/IngestDisc';
 import { validateFileTypes, validateTotalSize } from './validation';
 import styles from './insert-disc.module.css';
 
@@ -24,6 +25,9 @@ export function InsertDisc({ onDiscsChanged }: { onDiscsChanged?: () => void } =
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [fraction, setFraction] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  // True once the disc has settled in the drive (after its slide animation, or at once when it cannot animate).
+  const [settled, setSettled] = useState(false);
+  const onSettled = useCallback(() => setSettled(true), []);
   const workerRef = useRef<Worker | null>(null);
 
   useEffect(
@@ -75,6 +79,7 @@ export function InsertDisc({ onDiscsChanged }: { onDiscsChanged?: () => void } =
     setFatalError(null);
     setNotice(null);
     setFraction(0);
+    setSettled(false);
     setPhase('reading');
 
     const failed = new Set<string>();
@@ -215,35 +220,31 @@ export function InsertDisc({ onDiscsChanged }: { onDiscsChanged?: () => void } =
         </div>
       )}
 
-      {phase === 'reading' && (
+      {(phase === 'reading' || phase === 'ready') && (
         <div className={styles.form}>
-          <div className={styles.drive} aria-hidden="true">
-            <div className={styles.disc} />
-          </div>
-          <p role="status" aria-live="polite">
-            Reading disc… {percent}%
-          </p>
-          <progress value={percent} max={100} aria-label="Reading progress" />
-          <button type="button" className={styles.button} onClick={onCancel}>
-            Cancel
-          </button>
+          <IngestDisc progress={fraction} ready={phase === 'ready'} onSettled={onSettled} />
+          {phase === 'reading' ? (
+            <>
+              <p role="status" aria-live="polite">
+                Reading disc… {percent}%
+              </p>
+              <progress value={percent} max={100} aria-label="Reading progress" />
+              <button type="button" className={styles.button} onClick={onCancel}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <p role="status" className={styles.success}>
+                {settled ? 'Disc ready' : `Reading disc… ${percent}%`}
+              </p>
+              <button type="button" className={styles.button} onClick={addMore}>
+                Add more files
+              </button>
+            </>
+          )}
         </div>
       )}
-
-      {phase === 'ready' && (
-        <div className={styles.form}>
-          <div className={styles.drive} aria-hidden="true">
-            <div className={styles.discStill} />
-          </div>
-          <p role="status" className={styles.success}>
-            {percent}% — Disc ready
-          </p>
-          <button type="button" className={styles.button} onClick={addMore}>
-            Add more files
-          </button>
-        </div>
-      )}
-
       {errorList.length > 0 && (
         <ul role="alert" className={styles.errors}>
           {errorList.map((message, i) => (

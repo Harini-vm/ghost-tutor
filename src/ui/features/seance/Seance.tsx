@@ -16,6 +16,9 @@ import {
   isModelCached as defaultIsModelCached,
 } from '../../../core/llm';
 import type { LlmBackend } from '../../../core/llm';
+import { GhostMascot } from '../../three/GhostMascot';
+import { SILENT_SECONDS, SWIRL_SECONDS } from '../../three/scene-motion';
+import type { GhostMood } from '../../three/scene-motion';
 import {
   dedupeCitations,
   isBlankQuestion,
@@ -157,12 +160,15 @@ export function Seance({
   const readyRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const aliveRef = useRef(true);
+  const [ghostMood, setGhostMood] = useState<GhostMood>('idle');
+  const ghostTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
       abortRef.current?.abort();
+      if (ghostTimer.current) clearTimeout(ghostTimer.current);
     };
   }, []);
 
@@ -242,6 +248,17 @@ export function Seance({
     }
   }
 
+  /** Sets the ghost's mood. With ms, it goes back to idle afterwards. */
+  function cueGhost(mood: GhostMood, ms?: number): void {
+    if (ghostTimer.current) clearTimeout(ghostTimer.current);
+    ghostTimer.current = null;
+    setGhostMood(mood);
+    if (ms === undefined) return;
+    ghostTimer.current = setTimeout(() => {
+      if (aliveRef.current) setGhostMood('idle');
+    }, ms);
+  }
+
   async function persist(turn: ViewTurn): Promise<void> {
     setTurns((prev) => [...prev, turn]);
     const { id, discId: turnDiscId, question: q, answer, citations, createdAt } = turn;
@@ -272,6 +289,7 @@ export function Seance({
     setQuestion('');
 
     if (!shouldAnswer(terms, retrieved, topScore)) {
+      cueGhost('silent', SILENT_SECONDS * 1000);
       await persist({ id: makeId(), discId, question: asked, answer: SILENT_REPLY, citations: [], createdAt });
       return;
     }
@@ -281,6 +299,7 @@ export function Seance({
     );
     const whisper = async (): Promise<void> => {
       const text = whisperAnswer(terms, retrieved);
+      cueGhost(text === '' ? 'silent' : 'answering', (text === '' ? SILENT_SECONDS : SWIRL_SECONDS) * 1000);
       await persist({
         id: makeId(),
         discId,
@@ -302,6 +321,7 @@ export function Seance({
     let gpuLost = false;
     let failureMessage = GENERATION_ERROR;
     setGenerating(true);
+    cueGhost('answering');
     setThinking(true);
     setPending({ question: asked, answer: '' });
 
@@ -339,6 +359,7 @@ export function Seance({
     if (aliveRef.current) {
       setLightMode(backendRef.current?.isLightMode?.() ?? isLightModeEnabled());
       setGenerating(false);
+      setGhostMood('idle');
       setThinking(false);
       setPending(null);
       if (failed) setError(failureMessage);
@@ -370,6 +391,9 @@ export function Seance({
 
   return (
     <div className={styles.root}>
+      <div className={styles.mascot}>
+        <GhostMascot mood={ghostMood} />
+      </div>
       {loading && <p role="status">Opening the séance…</p>}
 
       <ol className={styles.turns} aria-label="Conversation">

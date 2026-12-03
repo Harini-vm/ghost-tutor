@@ -3,12 +3,15 @@ import type { ReactNode } from 'react';
 import {
   BootScreen,
   ConfirmDialog,
+  DEFAULT_WINDOW_SIZE,
   Desktop,
   Window,
   hasSeenBoot,
   markBootSeen,
   useWindowManager,
 } from './ui/desktop';
+import type { DesktopIconItem, WindowSize } from './ui/desktop';
+import { AboutIcon, DemoDiscIcon, InsertDiscIcon, MyDiscsIcon } from './ui/desktop/DesktopIcons';
 import { DemoDiscButton, InsertDisc, useDemoDisc } from './ui/features/insert-disc';
 import { Seance } from './ui/features/seance';
 import { WelcomeScreen, hasSeenWelcome, markWelcomeSeen } from './ui/three';
@@ -25,6 +28,21 @@ const ABOUT = { id: 'about', title: 'About' };
 const SEANCE_PREFIX = 'seance:';
 
 type Stage = 'boot' | 'welcome' | 'desktop';
+
+/** Preferred window sizes. The first window opens centred; the Séance is the roomiest. */
+const SEANCE_SIZE: WindowSize = { width: 560, height: 480 };
+const WINDOW_SIZES: Record<string, WindowSize> = {
+  [MY_DISCS.id]: { width: 600, height: 380 },
+  [INSERT_DISC.id]: { width: 560, height: 440 },
+  [ABOUT.id]: { width: 480, height: 300 },
+};
+function sizeFor(id: string): WindowSize {
+  if (id.startsWith(SEANCE_PREFIX)) return SEANCE_SIZE;
+  return WINDOW_SIZES[id] ?? DEFAULT_WINDOW_SIZE;
+}
+
+/** localStorage key set when the user turns the decorative CRT effects off. */
+const EFFECTS_OFF_KEY = 'ghost-effects-off';
 
 const seanceWindow = (disc: Disc): { id: string; title: string } => ({
   id: `${SEANCE_PREFIX}${disc.id}`,
@@ -86,11 +104,18 @@ function About() {
 }
 
 export function App() {
-  const wm = useWindowManager([MY_DISCS]);
+  const wm = useWindowManager([MY_DISCS], sizeFor);
   const [discs, setDiscs] = useState<Disc[]>([]);
   const [listError, setListError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Disc | null>(null);
+  const [effects, setEffects] = useState(() => {
+    try {
+      return localStorage.getItem(EFFECTS_OFF_KEY) === null;
+    } catch {
+      return true;
+    }
+  });
   const [stage, setStage] = useState<Stage>(() => (!hasSeenBoot() ? 'boot' : !hasSeenWelcome() ? 'welcome' : 'desktop'));
 
   const refresh = useCallback(
@@ -172,6 +197,33 @@ export function App() {
     return null;
   }
 
+  function toggleEffects(): void {
+    const next = !effects;
+    setEffects(next);
+    try {
+      if (next) localStorage.removeItem(EFFECTS_OFF_KEY);
+      else localStorage.setItem(EFFECTS_OFF_KEY, '1');
+    } catch {
+      // Storage unavailable: the choice lasts for this visit only.
+    }
+  }
+
+  const icons: DesktopIconItem[] = [
+    { id: INSERT_DISC.id, label: 'Insert Disc', icon: InsertDiscIcon, onOpen: () => wm.open(INSERT_DISC.id, INSERT_DISC.title) },
+    { id: MY_DISCS.id, label: 'My Discs', icon: MyDiscsIcon, onOpen: () => wm.open(MY_DISCS.id, MY_DISCS.title) },
+    {
+      id: 'demo-disc',
+      label: 'Demo Disc',
+      icon: DemoDiscIcon,
+      onOpen: () => {
+        // Show progress in My Discs while the demo loads; it opens its Séance when done.
+        wm.open(MY_DISCS.id, MY_DISCS.title);
+        void demo.load();
+      },
+    },
+    { id: ABOUT.id, label: 'About', icon: AboutIcon, onOpen: () => wm.open(ABOUT.id, ABOUT.title) },
+  ];
+
   return (
     <>
       <div inert={stage !== 'desktop' || pendingDelete !== null}>
@@ -179,6 +231,9 @@ export function App() {
           windows={wm.windows}
           activeId={wm.activeId}
           onActivate={wm.activate}
+          icons={icons}
+          effects={effects}
+          onToggleEffects={toggleEffects}
           startItems={[
             { id: INSERT_DISC.id, label: 'Insert Disc', onSelect: () => wm.open(INSERT_DISC.id, INSERT_DISC.title) },
             { id: MY_DISCS.id, label: 'My Discs', onSelect: () => wm.open(MY_DISCS.id, MY_DISCS.title) },
@@ -190,6 +245,8 @@ export function App() {
               key={w.id}
               id={w.id}
               title={w.title}
+              width={w.width}
+              height={w.height}
               x={w.x}
               y={w.y}
               z={w.z}

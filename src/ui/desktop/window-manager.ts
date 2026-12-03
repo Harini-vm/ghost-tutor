@@ -1,8 +1,21 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 
+export interface WindowSize {
+  width: number;
+  height: number;
+}
+
+/** Used for windows that do not ask for a size. */
+export const DEFAULT_WINDOW_SIZE: WindowSize = { width: 576, height: 360 };
+/** Height reserved for the taskbar when centring the first window. */
+export const TASKBAR_HEIGHT = 44;
+
 export interface WindowState {
   id: string;
   title: string;
+  /** Preferred size in CSS pixels; the window shrinks to fit small screens. */
+  width: number;
+  height: number;
   x: number;
   y: number;
   /** Stacking order; the window with the highest z is the active one. */
@@ -10,7 +23,16 @@ export interface WindowState {
 }
 
 export type WindowAction =
-  | { type: 'open'; id: string; title: string }
+  | {
+      type: 'open';
+      id: string;
+      title: string;
+      size?: WindowSize;
+      /** Where the first window goes, so it opens in the middle; later windows cascade instead. */
+      centered?: { x: number; y: number };
+      /** Space the window can use. When given, the cascade starts over once the next window would not fit in it. */
+      viewport?: WindowSize;
+    }
   | { type: 'close'; id: string }
   | { type: 'focus'; id: string }
   | { type: 'move'; id: string; x: number; y: number };
@@ -21,13 +43,24 @@ export const CASCADE_START = 16;
 /** After this many steps the cascade starts over, so windows never drift off screen. */
 const CASCADE_MAX_STEPS = 6;
 
-function nextPosition(state: WindowState[]): { x: number; y: number } {
+function nextPosition(state: WindowState[], size: WindowSize, viewport?: WindowSize): { x: number; y: number } {
   const last = state[state.length - 1]; // windows are stored in the order they were opened
   if (!last) return { x: CASCADE_START, y: CASCADE_START };
-  const limit = CASCADE_START + CASCADE_STEP * CASCADE_MAX_STEPS;
   const x = last.x + CASCADE_STEP;
   const y = last.y + CASCADE_STEP;
-  return x > limit || y > limit ? { x: CASCADE_START, y: CASCADE_START } : { x, y };
+  // With a known viewport, start over once the window would no longer fit; otherwise after a fixed number of steps.
+  const limit = CASCADE_START + CASCADE_STEP * CASCADE_MAX_STEPS;
+  const overflows = viewport
+    ? x + size.width > viewport.width || y + size.height > viewport.height
+    : x > limit || y > limit;
+  return overflows ? { x: CASCADE_START, y: CASCADE_START } : { x, y };
+}
+/** Top-left position that centres a window of the given size in the viewport, never closer than CASCADE_START to an edge. */
+export function centeredPosition(viewport: WindowSize, size: WindowSize): { x: number; y: number } {
+  return {
+    x: Math.max(CASCADE_START, Math.round((viewport.width - size.width) / 2)),
+    y: Math.max(CASCADE_START, Math.round((viewport.height - size.height) / 2)),
+  };
 }
 
 function topZ(state: WindowState[]): number {
@@ -49,7 +82,10 @@ export function windowReducer(state: WindowState[], action: WindowAction): Windo
         const z = topZ(state) + 1;
         return state.map((w) => (w.id === action.id ? { ...w, title: action.title, z } : w));
       }
-      return [...state, { id: action.id, title: action.title, ...nextPosition(state), z: topZ(state) + 1 }];
+      const size = action.size ?? DEFAULT_WINDOW_SIZE;
+      const position =
+        state.length === 0 && action.centered ? action.centered : nextPosition(state, size, action.viewport);
+      return [...state, { id: action.id, title: action.title, ...size, ...position, z: topZ(state) + 1 }];
     }
     case 'close':
       return state.filter((w) => w.id !== action.id);
@@ -79,9 +115,25 @@ export interface WindowManager {
 
 export const windowDomId = (id: string): string => `window-${id}`;
 
-export function useWindowManager(initial: { id: string; title: string }[] = []): WindowManager {
+function openAction(id: string, title: string, sizeFor: (id: string) => WindowSize): WindowAction {
+  const size = sizeFor(id);
+  const viewport =
+    typeof window === 'undefined'
+      ? { width: 1024, height: 700 }
+      : { width: window.innerWidth, height: window.innerHeight - TASKBAR_HEIGHT };
+  return { type: 'open', id, title, size, centered: centeredPosition(viewport, size), viewport };
+}
+
+/**
+ * sizeFor gives each window its preferred size (keep it a stable function). The first window opens centred;
+ * the rest cascade from the last one.
+ */
+export function useWindowManager(
+  initial: { id: string; title: string }[] = [],
+  sizeFor: (id: string) => WindowSize = () => DEFAULT_WINDOW_SIZE,
+): WindowManager {
   const [windows, dispatch] = useReducer(windowReducer, initial, (seed) =>
-    seed.reduce<WindowState[]>((state, w) => windowReducer(state, { type: 'open', ...w }), []),
+    seed.reduce<WindowState[]>((state, w) => windowReducer(state, openAction(w.id, w.title, sizeFor)), []),
   );
   const pendingFocus = useRef<string | null>(null);
   // Forces a render so the focus effect runs even when the window state does not change.
@@ -97,9 +149,9 @@ export function useWindowManager(initial: { id: string; title: string }[] = []):
 
   const open = useCallback((id: string, title: string) => {
     pendingFocus.current = id;
-    dispatch({ type: 'open', id, title });
+    dispatch(openAction(id, title, sizeFor));
     requestRender();
-  }, []);
+  }, [sizeFor]);
   const close = useCallback((id: string) => dispatch({ type: 'close', id }), []);
   const raise = useCallback((id: string) => dispatch({ type: 'focus', id }), []);
   const activate = useCallback((id: string) => {

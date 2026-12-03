@@ -6,6 +6,9 @@ import styles from './desktop.module.css';
 interface WindowProps {
   id: string;
   title: string;
+  /** Preferred size in CSS pixels; it shrinks to fit the screen. */
+  width: number;
+  height: number;
   x: number;
   y: number;
   z: number;
@@ -28,7 +31,7 @@ function clamp(x: number, y: number): { x: number; y: number } {
   return { x: Math.min(Math.max(0, x), maxX), y: Math.min(Math.max(0, y), maxY) };
 }
 
-export function Window({ id, title, x, y, z, active, children, onClose, onFocus, onMove }: WindowProps) {
+export function Window({ id, title, width, height, x, y, z, active, children, onClose, onFocus, onMove }: WindowProps) {
   const titleId = `${id}-title`;
   const hintId = `${id}-move-hint`;
   const drag = useRef<{ pointerX: number; pointerY: number; x: number; y: number } | null>(null);
@@ -72,7 +75,14 @@ export function Window({ id, title, x, y, z, active, children, onClose, onFocus,
     <section
       id={windowDomId(id)}
       className={styles.window}
-      style={{ left: x, top: y, zIndex: z, maxHeight: `calc(100% - ${y}px)` }}
+      style={{
+        left: x,
+        top: y,
+        zIndex: z,
+        width: `min(${width}px, calc(100% - 1rem))`,
+        minHeight: `min(${height}px, calc(100% - ${y}px))`,
+        maxHeight: `calc(100% - ${y}px)`,
+      }}
       data-active={active}
       aria-labelledby={titleId}
       tabIndex={-1}

@@ -15,11 +15,7 @@ export function cappedPixelRatio(devicePixelRatio: number, cap: number = MAX_PIX
   return Math.min(devicePixelRatio, cap);
 }
 
-/**
- * True when the browser can create a WebGL context. The probe context is released straight away
- * so it does not count against the browser's limit on live contexts.
- */
-export function hasWebGl(createCanvas: () => HTMLCanvasElement = () => document.createElement('canvas')): boolean {
+function probeWebGl(createCanvas: () => HTMLCanvasElement): boolean {
   try {
     const canvas = createCanvas();
     const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGLRenderingContext | null;
@@ -31,6 +27,25 @@ export function hasWebGl(createCanvas: () => HTMLCanvasElement = () => document.
   }
 }
 
+let defaultProbe: boolean | undefined;
+
+/**
+ * True when the browser can create a WebGL context. The probe context is released straight away so it does
+ * not count against the browser's limit on live contexts. The default probe runs once and is remembered;
+ * it reports false right away where WebGL cannot exist (for example jsdom). Pass `createCanvas` to probe
+ * a specific canvas (used by tests).
+ */
+export function hasWebGl(createCanvas?: () => HTMLCanvasElement): boolean {
+  if (createCanvas) return probeWebGl(createCanvas);
+  if (typeof WebGLRenderingContext === 'undefined') return false;
+  defaultProbe ??= probeWebGl(() => document.createElement('canvas'));
+  return defaultProbe;
+}
+
+/** True when the user has asked the system for less motion. */
+export function prefersReducedMotionNow(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 /** Keys that only move focus, change modes or drive a screen reader, so they never close the welcome screen. */
 const NON_DISMISS_KEYS: ReadonlySet<string> = new Set([
   'Tab', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'NumLock', 'ScrollLock', 'Insert',

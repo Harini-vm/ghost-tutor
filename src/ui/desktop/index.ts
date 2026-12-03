@@ -4,3 +4,7 @@ export { BootScreen, hasSeenBoot, markBootSeen } from './BootScreen';
 export { ConfirmDialog } from './ConfirmDialog';
 export { useWindowManager, windowReducer, activeWindowId } from './window-manager';
 export type { WindowAction, WindowManager, WindowState } from './window-manager';
+export { DesktopIcons } from './DesktopIcons';
+export type { DesktopIconItem } from './DesktopIcons';
+export { centeredPosition, DEFAULT_WINDOW_SIZE } from './window-manager';
+export type { WindowSize } from './window-manager';

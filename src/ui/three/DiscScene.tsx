@@ -70,7 +70,7 @@ export interface DiscSceneProps {
 }
 
 /** Reads a design token (a CSS custom property) so the scene uses the same palette as the rest of the UI. */
-function token(name: string, fallback: string): string {
+export function token(name: string, fallback: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
   return value || fallback;
 }
@@ -89,8 +89,7 @@ function fitToDisc(texture: CanvasTexture): void {
  * Colour map (faint rainbow, hub, track rings) and bump map (fine concentric tracks that catch the moving
  * light), both drawn procedurally on canvases.
  */
-function makeDiscTextures(): { map: CanvasTexture; bump: CanvasTexture } | null {
-  const size = 1024;
+export function makeDiscTextures(size = 1024): { map: CanvasTexture; bump: CanvasTexture } | null {
   const c = size / 2;
   const pxPerUnit = c / DISC_OUTER_RADIUS;
   const hubPx = DISC_HUB_RADIUS * pxPerUnit;
@@ -160,7 +159,7 @@ function makeDiscTextures(): { map: CanvasTexture; bump: CanvasTexture } | null 
 }
 
 /** Soft round sprite for the ghost particles. */
-function makeGlowTexture(): CanvasTexture {
+export function makeGlowTexture(): CanvasTexture {
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -181,7 +180,7 @@ function makeGlowTexture(): CanvasTexture {
 }
 
 /** Per-point colours that fade from soft purple at the hem to spectral green at the head. */
-function makeGhostColours(positions: Float32Array): Float32Array {
+export function makeGhostColours(positions: Float32Array, intensity = GHOST_INTENSITY): Float32Array {
   const purple = new Color(RIM_PURPLE).lerp(new Color(0xffffff), 0.2);
   const green = new Color(token('ectoplasm', '#7cff6b')).lerp(new Color(0xffffff), 0.3);
   const mixed = new Color();
@@ -189,9 +188,9 @@ function makeGhostColours(positions: Float32Array): Float32Array {
   for (let i = 0; i < positions.length; i += 3) {
     const t = MathUtils.clamp(((positions[i + 1] ?? 0) - GHOST_BOTTOM) / (GHOST_TOP - GHOST_BOTTOM), 0, 1);
     mixed.copy(purple).lerp(green, t);
-    colours[i] = mixed.r * GHOST_INTENSITY;
-    colours[i + 1] = mixed.g * GHOST_INTENSITY;
-    colours[i + 2] = mixed.b * GHOST_INTENSITY;
+    colours[i] = mixed.r * intensity;
+    colours[i + 1] = mixed.g * intensity;
+    colours[i + 2] = mixed.b * intensity;
   }
   return colours;
 }

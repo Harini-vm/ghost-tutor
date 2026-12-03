@@ -8,6 +8,10 @@
   --blood: #e5484d;
 
   --surface: #1c1730;
+  /* Desktop wallpaper: a dark purple glow fading to midnight. Bone text on the lightest stop is above 10:1. */
+  --wallpaper-glow: #3a1d63;
+  --wallpaper-mid: #1d1033;
+  --wallpaper-deep: var(--midnight);
   --shadow: #000000;
   --bevel-light: #4a4268;
   --bevel-dark: #07050c;
