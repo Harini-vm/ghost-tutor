@@ -1,5 +1,4 @@
-﻿import { CreateWebWorkerMLCEngine, hasModelInCache } from "@mlc-ai/web-llm";
-import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
+﻿import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 
 /** Fixed reply when the notes do not cover the question. */
 export const SILENT_REPLY = "The spirits are silent — your notes don't cover this.";
@@ -132,6 +131,8 @@ async function detectShaderF16(): Promise<boolean> {
 export async function isModelCached(): Promise<boolean> {
   const f16 = await detectShaderF16();
   const modelId = isLightModeEnabled() ? selectLightModelId(f16) : selectModelId(f16);
+  // Loaded on demand so whisper mode never downloads the WebLLM runtime.
+  const { hasModelInCache } = await import("@mlc-ai/web-llm");
   return hasModelInCache(modelId);
 }
 
@@ -152,6 +153,7 @@ export function createWebLlmBackend(
   async function load(onProgress: (report: InitProgress) => void): Promise<void> {
     const f16 = await detectShaderF16();
     const modelId = light ? selectLightModelId(f16) : selectModelId(f16);
+    const { CreateWebWorkerMLCEngine } = await import("@mlc-ai/web-llm");
     const w = createWorker();
     worker = w;
     try {

@@ -184,9 +184,10 @@ export function Seance({
     };
   }, [discId, stores]);
 
-  // Only check the cache when WebGPU exists; never start a download here.
+  // Only check the cache when WebGPU exists and we are not in whisper mode (the check loads WebLLM);
+  // never start a download here.
   useEffect(() => {
-    if (!gpuAvailable) return;
+    if (!gpuAvailable || whisperFallback) return;
     let cancelled = false;
     void (async () => {
       let cached: boolean;
@@ -200,7 +201,7 @@ export function Seance({
     return () => {
       cancelled = true;
     };
-  }, [gpuAvailable, isModelCached, cacheCheck]);
+  }, [gpuAvailable, whisperFallback, isModelCached, cacheCheck]);
 
   /** Leaves whisper mode: forgets the saved GPU failure and offers the model again. */
   function onTryFullGhost(): void {

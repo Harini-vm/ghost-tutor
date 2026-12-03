@@ -15,9 +15,20 @@ export type WindowAction =
   | { type: 'focus'; id: string }
   | { type: 'move'; id: string; x: number; y: number };
 
-const CASCADE_STEP = 28;
-const CASCADE_START = 16;
-const CASCADE_SLOTS = 6;
+/** A new window opens this far right and down from the last opened window. */
+export const CASCADE_STEP = 32;
+export const CASCADE_START = 16;
+/** After this many steps the cascade starts over, so windows never drift off screen. */
+const CASCADE_MAX_STEPS = 6;
+
+function nextPosition(state: WindowState[]): { x: number; y: number } {
+  const last = state[state.length - 1]; // windows are stored in the order they were opened
+  if (!last) return { x: CASCADE_START, y: CASCADE_START };
+  const limit = CASCADE_START + CASCADE_STEP * CASCADE_MAX_STEPS;
+  const x = last.x + CASCADE_STEP;
+  const y = last.y + CASCADE_STEP;
+  return x > limit || y > limit ? { x: CASCADE_START, y: CASCADE_START } : { x, y };
+}
 
 function topZ(state: WindowState[]): number {
   return state.reduce((max, w) => Math.max(max, w.z), 0);
@@ -38,9 +49,7 @@ export function windowReducer(state: WindowState[], action: WindowAction): Windo
         const z = topZ(state) + 1;
         return state.map((w) => (w.id === action.id ? { ...w, title: action.title, z } : w));
       }
-      const slot = state.length % CASCADE_SLOTS;
-      const offset = CASCADE_START + slot * CASCADE_STEP;
-      return [...state, { id: action.id, title: action.title, x: offset, y: offset, z: topZ(state) + 1 }];
+      return [...state, { id: action.id, title: action.title, ...nextPosition(state), z: topZ(state) + 1 }];
     }
     case 'close':
       return state.filter((w) => w.id !== action.id);

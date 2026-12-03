@@ -55,6 +55,21 @@ describe('whisperAnswer', () => {
     expect(whisperAnswer(['cat'], [chunk('a', 'Every category has a name.')])).toBe('');
   });
 
+  it('ranks exact matches (weight 2) above prefix or plural matches (weight 1)', () => {
+    const retrieved = [
+      chunk('a', 'Cells divide often today. Cells grow very large. Cells die after years. The cell is the unit.'),
+    ];
+    // Three plural-only sentences score 1 each; the exact sentence scores 2 and must be kept.
+    const answer = whisperAnswer(['cell'], retrieved);
+    expect(answer).toContain('The cell is the unit.');
+    expect(answer).toBe('Cells divide often today. Cells grow very large. The cell is the unit.');
+  });
+
+  it('does not let a look-alike word outrank the real term', () => {
+    const retrieved = [chunk('a', 'Mitosis splits one cell in two. Mitochondria release energy for the cell.')];
+    expect(whisperAnswer(['mitochondria'], retrieved)).toBe('Mitochondria release energy for the cell.');
+  });
+
   it('does not repeat a sentence that appears in two chunks', () => {
     const retrieved = [chunk('a', 'Ghosts are dead.'), chunk('b', 'Ghosts are dead.')];
     const answer = whisperAnswer(['ghosts'], retrieved);

@@ -5,7 +5,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getDb } from '../src/core/db';
 import { listDiscs } from '../src/core/disc';
-import { search } from '../src/core/retrieve';
+import { queryTerms, retrieve, search, shouldAnswer, whisperAnswer } from '../src/core/retrieve';
 import {
   DEMO_DISC_NAME,
   insertDemoDisc,
@@ -53,6 +53,21 @@ describe('insertDemoDisc', () => {
     const hit = search(index!, 'photo');
     const texts = new Map(chunks.map((c) => [c.id, c.text]));
     expect(texts.get(hit[0]!.chunkId)).toMatch(/photosynthesis/i);
+  });
+
+  it('answers "what do mitochondria do" with the mitochondria sentence first, not mitosis', async () => {
+    const disc = await insertDemoDisc(demoFile(), runThroughWorkerHandler);
+    const db = await getDb();
+    const chunks = await db.getAllFromIndex('chunks', 'discId', disc.id);
+    const index = (await db.get('indexes', disc.id))!;
+    const question = 'what do mitochondria do';
+    const retrieved = retrieve(index, question, new Map(chunks.map((c) => [c.id, c])));
+    const terms = queryTerms(question);
+    expect(shouldAnswer(terms, retrieved, retrieved[0]?.score ?? 0)).toBe(true);
+
+    const answer = whisperAnswer(terms, retrieved);
+    expect(answer).toMatch(/^Mitochondria/);
+    expect(answer).not.toMatch(/mitosis/i);
   });
 
   it('does not create a second demo disc when loaded again', async () => {

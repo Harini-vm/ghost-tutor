@@ -32,7 +32,9 @@ describe('termsMatch', () => {
     ['photo', 'photosynthesis'],
     ['photosynthetic', 'photosynthesis'],
     ['photosynthesis', 'photosynthetic'],
-    ['cell', 'cellular'],
+    ['cell', 'cells'],
+    ['cells', 'cell'],
+    ['photograph', 'photographs'],
   ])('matches %s with %s', (q, d) => {
     expect(termsMatch(q, d)).toBe(true);
   });
@@ -43,6 +45,11 @@ describe('termsMatch', () => {
     ['cell', 'cat'],
     ['dog', 'dogma'],
     ['photo', 'phone'],
+    ['mitochondria', 'mitosis'],
+    ['mitosis', 'mitochondria'],
+    ['plant', 'planet'],
+    ['cell', 'cellular'],
+    ['cell', 'celestial'],
   ])('does not match %s with %s', (q, d) => {
     expect(termsMatch(q, d)).toBe(false);
   });

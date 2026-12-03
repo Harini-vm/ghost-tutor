@@ -29,18 +29,22 @@ export function tokenize(text: string): string[] {
 }
 
 /**
- * True when a query term and a document term count as the same word: identical, or both
- * at least 4 characters long and sharing a prefix of at least max(4, shorter length - 3).
- * So "photo" and "photosynthetic" match "photosynthesis", but "cat" never matches "category".
+ * True when a query term and a document term count as the same word. Any of:
+ * - they are identical;
+ * - both are at least 4 characters, the shorter is a prefix of the longer, and the longer is at
+ *   most 2 characters longer (plurals: "cell" ~ "cells");
+ * - they share a prefix of at least max(5, shorter length - 3) characters.
+ * So "photo" and "photosynthetic" match "photosynthesis", but "mitochondria" does not match
+ * "mitosis", "plant" does not match "planet", and "cat" never matches "category".
  */
 export function termsMatch(q: string, d: string): boolean {
   if (q === d) return true;
-  if (q.length < 4 || d.length < 4) return false;
-  const shorter = Math.min(q.length, d.length);
-  const needed = Math.max(4, shorter - 3);
+  const shorter = q.length <= d.length ? q : d;
+  const longer = shorter === q ? d : q;
+  if (shorter.length >= 4 && longer.startsWith(shorter) && longer.length - shorter.length <= 2) return true;
   let prefix = 0;
-  while (prefix < shorter && q[prefix] === d[prefix]) prefix += 1;
-  return prefix >= needed;
+  while (prefix < shorter.length && q[prefix] === d[prefix]) prefix += 1;
+  return prefix >= Math.max(5, shorter.length - 3);
 }
 
 function lookup(map: Record<string, number>, term: string): number {
@@ -240,6 +244,10 @@ export const WHISPER_PREFIX = "The ghost whispers from your notes:";
 /** Most sentences a whisper answer contains. */
 export const WHISPER_MAX_SENTENCES = 3;
 
+/** Whisper ranking: an exact term match counts double a prefix/plural match. */
+const WHISPER_EXACT_WEIGHT = 2;
+const WHISPER_PREFIX_WEIGHT = 1;
+
 /** Fewest words a fragment needs to be quoted in a whisper answer. */
 const WHISPER_MIN_WORDS = 3;
 
@@ -276,8 +284,8 @@ function splitSentences(text: string): string[] {
 
 /**
  * Offline fallback answer, built without an LLM. Picks up to WHISPER_MAX_SENTENCES
- * sentences from the retrieved chunks that contain the most distinct query terms
- * (ties go to the higher-ranked chunk, then the earlier sentence), and returns them in
+ * sentences from the retrieved chunks that match the most distinct query terms, scoring an
+ * exact match 2 and a prefix or plural match 1 (ties go to the higher-ranked chunk, then the earlier sentence), and returns them in
  * reading order, joined with spaces. Returns "" when no sentence contains a term.
  */
 export function whisperAnswer(terms: string[], retrieved: RetrievedChunk[]): string {
@@ -291,9 +299,12 @@ export function whisperAnswer(terms: string[], retrieved: RetrievedChunk[]): str
       order += 1;
       if (seen.has(sentence)) continue;
       seen.add(sentence);
-      const present = [...new Set(tokenize(sentence))];
+      const present = new Set(tokenize(sentence));
       let score = 0;
-      for (const term of wanted) if (present.some((tok) => termsMatch(term, tok))) score += 1;
+      for (const term of wanted) {
+        if (present.has(term)) score += WHISPER_EXACT_WEIGHT;
+        else if ([...present].some((tok) => termsMatch(term, tok))) score += WHISPER_PREFIX_WEIGHT;
+      }
       if (score > 0) candidates.push({ sentence, score, order });
     }
   }
