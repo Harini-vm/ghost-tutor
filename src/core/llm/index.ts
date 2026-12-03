@@ -1,4 +1,5 @@
 ﻿import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
+import { loadChunk } from "../chunks";
 
 /** Fixed reply when the notes do not cover the question. */
 export const SILENT_REPLY = "The spirits are silent — your notes don't cover this.";
@@ -138,6 +139,24 @@ export interface LlmBackend {
   isLightMode?(): boolean;
 }
 
+/** The only parts of WebLLM this app uses. */
+type WebLlmApi = Pick<typeof import("@mlc-ai/web-llm"), "CreateWebWorkerMLCEngine" | "hasModelInCache">;
+
+/**
+ * Loads the WebLLM runtime chunk. After a new deploy an old tab may ask for a chunk that no longer exists; the
+ * page then reloads once to pick up the new version (see core/chunks). Only the two functions we use are picked
+ * out, so the bundler can drop the rest of this very large runtime.
+ */
+function loadWebLlm(): Promise<WebLlmApi> {
+  return loadChunk(
+    () =>
+      import("@mlc-ai/web-llm").then(({ CreateWebWorkerMLCEngine, hasModelInCache }) => ({
+        CreateWebWorkerMLCEngine,
+        hasModelInCache,
+      })),
+    (api) => typeof api?.CreateWebWorkerMLCEngine === "function" && typeof api?.hasModelInCache === "function",
+  );
+}
 /** Reads shader-f16 support from the GPU adapter, before engine creation. */
 async function detectShaderF16(): Promise<boolean> {
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<{ features: Set<string> } | null> } }).gpu;
@@ -155,7 +174,7 @@ export async function isModelCached(): Promise<boolean> {
   const modelId = isLightModeEnabled() ? selectLightModelId(f16) : selectModelId(f16);
   if (!isModelMarkedLoaded(modelId)) return false;
   // Safe to load the runtime now: the model was downloaded on an earlier visit.
-  const { hasModelInCache } = await import("@mlc-ai/web-llm");
+  const { hasModelInCache } = await loadWebLlm();
   return hasModelInCache(modelId);
 }
 
@@ -176,7 +195,7 @@ export function createWebLlmBackend(
   async function load(onProgress: (report: InitProgress) => void): Promise<void> {
     const f16 = await detectShaderF16();
     const modelId = light ? selectLightModelId(f16) : selectModelId(f16);
-    const { CreateWebWorkerMLCEngine } = await import("@mlc-ai/web-llm");
+    const { CreateWebWorkerMLCEngine } = await loadWebLlm();
     const w = createWorker();
     worker = w;
     try {

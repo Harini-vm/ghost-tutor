@@ -1,4 +1,6 @@
-import { Suspense, lazy, useId } from 'react';
+import { Suspense, useId } from 'react';
+import { SceneBoundary } from './SceneBoundary';
+import { safeLazy } from './safe-lazy';
 import type { GhostMood } from './scene-motion';
 import { useLazyScene } from './use-lazy-scene';
 import styles from './mini.module.css';
@@ -30,11 +32,7 @@ export function StaticGhost() {
   );
 }
 /** The three.js code is only fetched when the animated ghost is actually shown. */
-const GhostMascotScene = lazy(() =>
-  import('./GhostMascotScene').catch(() => ({
-    default: () => <StaticGhost />,
-  })),
-);
+const GhostMascotScene = safeLazy(() => import('./GhostMascotScene'), () => <StaticGhost />);
 
 /**
  * The Séance window's small ghost (about 120px). It holds the shared WebGL slot while mounted, so only one
@@ -45,9 +43,11 @@ export function GhostMascot({ mood }: { mood: GhostMood }) {
   return (
     <div className={styles.mascot} data-mood={mood} aria-hidden="true">
       {renderWebgl ? (
-        <Suspense fallback={<StaticGhost />}>
-          <GhostMascotScene mood={mood} onUnavailable={onUnavailable} />
-        </Suspense>
+        <SceneBoundary fallback={<StaticGhost />} onError={onUnavailable}>
+          <Suspense fallback={<StaticGhost />}>
+            <GhostMascotScene mood={mood} onUnavailable={onUnavailable} />
+          </Suspense>
+        </SceneBoundary>
       ) : (
         <StaticGhost />
       )}

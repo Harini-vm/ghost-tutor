@@ -1,4 +1,4 @@
-import { chunkPage, parse } from '../core/ingest';
+import { chunkPage, loadPdfJs, parse } from '../core/ingest';
 import type { Chunk } from '../core/ingest';
 import { build } from '../core/retrieve';
 import type { BM25Index } from '../core/retrieve';
@@ -26,7 +26,7 @@ const isPdf = (name: string): boolean => name.toLowerCase().endsWith('.pdf');
 /** Cheap page count: PDF page count from pdf.js metadata, 1 for .md/.txt. */
 async function countPages(file: File): Promise<number> {
   if (!isPdf(file.name)) return 1;
-  const pdfjs = await import('pdfjs-dist');
+  const pdfjs = await loadPdfJs();
   pdfjs.GlobalWorkerOptions.workerSrc = new URL(
     'pdfjs-dist/build/pdf.worker.min.mjs',
     import.meta.url,

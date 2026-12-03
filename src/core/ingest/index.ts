@@ -1,3 +1,4 @@
+import { loadChunk } from '../chunks';
 /** Maximum characters in a single Chunk's text. */
 export const MAX_CHUNK_SIZE = 800;
 
@@ -15,9 +16,16 @@ const extensionOf = (name: string): string => {
   return dot < 0 ? '' : name.slice(dot).toLowerCase();
 };
 
+/** Loads pdf.js on demand, so text files never pull it in. A missing or broken chunk throws a ChunkLoadError. */
+export function loadPdfJs(): Promise<typeof import('pdfjs-dist')> {
+  return loadChunk(
+    () => import('pdfjs-dist'),
+    (m) => typeof m?.getDocument === 'function',
+  );
+}
+
 async function parsePdf(file: File): Promise<ParsedPage[]> {
-  // Loaded lazily so text files never pull in pdf.js.
-  const pdfjs = await import('pdfjs-dist');
+  const pdfjs = await loadPdfJs();
   pdfjs.GlobalWorkerOptions.workerSrc = new URL(
     'pdfjs-dist/build/pdf.worker.min.mjs',
     import.meta.url,

@@ -1,5 +1,7 @@
-import { Suspense, lazy, useEffect, useId } from 'react';
+import { Suspense, useEffect, useId } from 'react';
 import type { IngestDiscSceneProps } from './IngestDiscScene';
+import { SceneBoundary } from './SceneBoundary';
+import { safeLazy } from './safe-lazy';
 import { useLazyScene } from './use-lazy-scene';
 import styles from './mini.module.css';
 
@@ -39,7 +41,7 @@ function FailedScene({ ready, onSlid }: IngestDiscSceneProps) {
 }
 
 /** The three.js code is only fetched when the animated disc is actually shown. */
-const IngestDiscScene = lazy(() => import('./IngestDiscScene').catch(() => ({ default: FailedScene })));
+const IngestDiscScene = safeLazy(() => import('./IngestDiscScene'), FailedScene);
 
 interface IngestDiscProps {
   /** Ingestion progress from 0 to 1. */
@@ -64,9 +66,11 @@ export function IngestDisc({ progress, ready, onSettled }: IngestDiscProps) {
   return (
     <div className={styles.ingestDisc} aria-hidden="true">
       {renderWebgl ? (
-        <Suspense fallback={<StaticMiniDisc ready={false} />}>
-          <IngestDiscScene progress={progress} ready={ready} onSlid={onSettled} onUnavailable={onUnavailable} />
-        </Suspense>
+        <SceneBoundary fallback={<StaticMiniDisc ready={ready} />} onError={onUnavailable}>
+          <Suspense fallback={<StaticMiniDisc ready={false} />}>
+            <IngestDiscScene progress={progress} ready={ready} onSlid={onSettled} onUnavailable={onUnavailable} />
+          </Suspense>
+        </SceneBoundary>
       ) : (
         <StaticMiniDisc ready={ready} />
       )}

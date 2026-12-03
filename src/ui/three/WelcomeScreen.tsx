@@ -1,6 +1,8 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '../desktop/use-prefers-reduced-motion';
+import { SceneBoundary } from './SceneBoundary';
 import { StaticDisc } from './StaticDisc';
+import { safeLazy } from './safe-lazy';
 import { chooseSceneMode, hasWebGl, isDismissKey } from './scene-support';
 import styles from './welcome.module.css';
 
@@ -29,12 +31,11 @@ export function markWelcomeSeen(): void {
   }
 }
 
-/** The three.js code (a large chunk) is only fetched when the animated scene is actually used. */
-const DiscScene = lazy(() =>
-  import('./DiscScene').catch(() => ({
-    default: () => <StaticDisc />,
-  })),
-);
+/**
+ * The three.js code (a large chunk) is only fetched when the animated scene is actually used. If that chunk is
+ * gone after a new deploy, the page reloads once; if that did not help, the still picture is shown.
+ */
+const DiscScene = safeLazy(() => import('./DiscScene'), () => <StaticDisc />);
 
 interface WelcomeScreenProps {
   /** Close the welcome screen and show the desktop. */
@@ -92,9 +93,11 @@ export function WelcomeScreen({ onEnter, onTryDemo, webglAvailable, inputDelayMs
     <div className={styles.welcome} role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div className={styles.scene}>
         {mode === 'webgl' ? (
-          <Suspense fallback={<StaticDisc />}>
-            <DiscScene onUnavailable={onUnavailable} />
-          </Suspense>
+          <SceneBoundary fallback={<StaticDisc />} onError={onUnavailable}>
+            <Suspense fallback={<StaticDisc />}>
+              <DiscScene onUnavailable={onUnavailable} />
+            </Suspense>
+          </SceneBoundary>
         ) : (
           <StaticDisc />
         )}
