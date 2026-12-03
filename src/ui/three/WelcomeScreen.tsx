@@ -7,6 +7,12 @@ import styles from './welcome.module.css';
 /** localStorage key set once the welcome scene has been shown. */
 export const WELCOME_SEEN_KEY = 'ghost-welcome-seen';
 
+/**
+ * Input is ignored for this long after the welcome screen appears. The key press that skipped the boot screen
+ * (or its follow-up click or key release) must not also skip the welcome.
+ */
+export const WELCOME_INPUT_DELAY_MS = 600;
+
 export function hasSeenWelcome(): boolean {
   try {
     return localStorage.getItem(WELCOME_SEEN_KEY) !== null;
@@ -37,19 +43,22 @@ interface WelcomeScreenProps {
   onTryDemo: () => void;
   /** Overrides WebGL detection; used by tests. */
   webglAvailable?: boolean;
+  /** Overrides WELCOME_INPUT_DELAY_MS; used by tests. */
+  inputDelayMs?: number;
 }
 
-export function WelcomeScreen({ onEnter, onTryDemo, webglAvailable }: WelcomeScreenProps) {
+export function WelcomeScreen({ onEnter, onTryDemo, webglAvailable, inputDelayMs = WELCOME_INPUT_DELAY_MS }: WelcomeScreenProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [webgl] = useState(() => webglAvailable ?? hasWebGl());
   const [sceneFailed, setSceneFailed] = useState(false);
   const mode = sceneFailed ? 'static' : chooseSceneMode({ reducedMotion, webgl });
 
   const done = useRef(false);
+  const accepting = useRef(false);
   const primary = useRef<HTMLButtonElement>(null);
 
   const finish = useCallback((action: () => void) => {
-    if (done.current) return;
+    if (done.current || !accepting.current) return;
     done.current = true;
     action();
   }, []);
@@ -59,6 +68,15 @@ export function WelcomeScreen({ onEnter, onTryDemo, webglAvailable }: WelcomeScr
   useEffect(() => {
     primary.current?.focus();
   }, []);
+
+  // Start listening only after a short delay (see WELCOME_INPUT_DELAY_MS).
+  useEffect(() => {
+    accepting.current = false;
+    const timer = setTimeout(() => {
+      accepting.current = true;
+    }, inputDelayMs);
+    return () => clearTimeout(timer);
+  }, [inputDelayMs]);
 
   // Any key enters, except navigation and modifier keys (see isDismissKey).
   useEffect(() => {

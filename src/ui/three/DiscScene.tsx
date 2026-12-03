@@ -11,36 +11,55 @@ import {
   Group,
   MathUtils,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   PMREMGenerator,
   Path,
   PerspectiveCamera,
+  PointLight,
   Points,
   PointsMaterial,
   RepeatWrapping,
+  RingGeometry,
   SRGBColorSpace,
   Scene,
   Shape,
   WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { generateGhostPoints } from './ghost-shape';
+import { GHOST_BOTTOM, GHOST_TOP, generateGhostPoints } from './ghost-shape';
+import {
+  CAMERA_FOV_DEG,
+  DISC_HOLE_RADIUS,
+  DISC_HUB_RADIUS,
+  DISC_OUTER_RADIUS,
+  DISC_ROTATION_X,
+  cameraDistance,
+  cameraPosition,
+  viewOffsetY,
+} from './scene-layout';
 import { cappedPixelRatio } from './scene-support';
 import styles from './welcome.module.css';
 
 /** Procedural CD-ROM and ghost, drawn with plain three.js. No textures or models are fetched, so it works offline. */
 
-const DISC_OUTER_RADIUS = 1.7;
-const DISC_HOLE_RADIUS = 0.3;
 const DISC_THICKNESS = 0.05;
 const GHOST_POINT_COUNT = 1500;
 
-const RISE_DELAY_S = 0.8;
-const RISE_DURATION_S = 3.5;
-const GHOST_START_Y = -0.55;
-const GHOST_END_Y = 1.1;
+/** Ghost tuning. Points are soft additive sprites, so these three set how bright and blobby the ghost looks. */
+const GHOST_POINT_SIZE = 0.1;
+const GHOST_INTENSITY = 0.2;
+const GHOST_MAX_OPACITY = 0.9;
+/** Final ghost size relative to its unit-space silhouette, and the gap between its hem and the hole at rest. */
+const GHOST_SCALE = 0.9;
+const GHOST_START_SCALE = 0.25;
+const GHOST_HOVER_GAP = 0.18;
+const GHOST_START_GAP = -0.12;
 
-/** Decorative hues that are not design tokens: the purple rim light and two rainbow stops on the disc. */
+const RISE_DELAY_S = 0.8;
+const RISE_DURATION_S = 3.2;
+
+/** Decorative hues that are not design tokens: the purple rim light, the ghost's base colour and two sheen stops. */
 const RIM_PURPLE = '#9b6dff';
 const SHEEN_YELLOW = '#ffe14a';
 const SHEEN_CYAN = '#4ad7ff';
@@ -56,20 +75,37 @@ function token(name: string, fallback: string): string {
   return value || fallback;
 }
 
-/** Concentric track rings and a faint rainbow, drawn on a canvas so the spin is visible. */
-function makeDiscTexture(): CanvasTexture | null {
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
+/** Maps the extruded disc's shape-space UVs ([-R, R]) onto a texture that covers the full disc. */
+function fitToDisc(texture: CanvasTexture): void {
+  const scale = 1 / (2 * DISC_OUTER_RADIUS);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.repeat.set(scale, scale);
+  texture.offset.set(0.5, 0.5);
+  texture.anisotropy = 4;
+}
+
+/**
+ * Colour map (faint rainbow, hub, track rings) and bump map (fine concentric tracks that catch the moving
+ * light), both drawn procedurally on canvases.
+ */
+function makeDiscTextures(): { map: CanvasTexture; bump: CanvasTexture } | null {
+  const size = 1024;
   const c = size / 2;
+  const pxPerUnit = c / DISC_OUTER_RADIUS;
+  const hubPx = DISC_HUB_RADIUS * pxPerUnit;
 
-  ctx.fillStyle = '#c9cde0';
-  ctx.fillRect(0, 0, size, size);
+  const colour = document.createElement('canvas');
+  const bump = document.createElement('canvas');
+  colour.width = colour.height = bump.width = bump.height = size;
+  const cctx = colour.getContext('2d');
+  const bctx = bump.getContext('2d');
+  if (!cctx || !bctx) return null;
 
-  const conic = ctx.createConicGradient(0, c, c);
+  // Colour: silver base with a faint rainbow wedge pattern that turns with the disc.
+  cctx.fillStyle = '#cfd3e6';
+  cctx.fillRect(0, 0, size, size);
+  const conic = cctx.createConicGradient(0, c, c);
   const pumpkin = token('pumpkin', '#ff7a1a');
   const stops = [
     pumpkin,
@@ -80,42 +116,52 @@ function makeDiscTexture(): CanvasTexture | null {
     token('blood', '#e5484d'),
     pumpkin,
   ];
-  stops.forEach((color, i) => conic.addColorStop(i / (stops.length - 1), color));
-  ctx.globalAlpha = 0.28;
-  ctx.fillStyle = conic;
-  ctx.fillRect(0, 0, size, size);
-  ctx.globalAlpha = 1;
+  stops.forEach((stop, i) => conic.addColorStop(i / (stops.length - 1), stop));
+  cctx.globalAlpha = 0.24;
+  cctx.fillStyle = conic;
+  cctx.fillRect(0, 0, size, size);
+  cctx.globalAlpha = 1;
 
-  ctx.lineWidth = 1;
-  for (let r = 60; r < c; r += 3) {
-    ctx.strokeStyle = `rgba(20, 16, 40, ${0.05 + 0.06 * ((r / 3) % 2)})`;
-    ctx.beginPath();
-    ctx.arc(c, c, r, 0, Math.PI * 2);
-    ctx.stroke();
+  // Bump: flat grey, then fine alternating tracks outside the hub.
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, size, size);
+
+  cctx.lineWidth = 3;
+  bctx.lineWidth = 3;
+  for (let r = hubPx + 14, i = 0; r < c - 8; r += 6, i++) {
+    cctx.strokeStyle = i % 2 === 0 ? 'rgba(20, 16, 40, 0.16)' : 'rgba(255, 255, 255, 0.10)';
+    cctx.beginPath();
+    cctx.arc(c, c, r, 0, Math.PI * 2);
+    cctx.stroke();
+    bctx.strokeStyle = i % 2 === 0 ? '#6c6c6c' : '#969696';
+    bctx.beginPath();
+    bctx.arc(c, c, r, 0, Math.PI * 2);
+    bctx.stroke();
   }
 
-  // Clear plastic hub around the centre hole.
-  const holePx = (DISC_HOLE_RADIUS / DISC_OUTER_RADIUS) * c;
-  ctx.fillStyle = 'rgba(240, 240, 255, 0.55)';
-  ctx.beginPath();
-  ctx.arc(c, c, holePx * 2.2, 0, Math.PI * 2);
-  ctx.arc(c, c, holePx, 0, Math.PI * 2, true);
-  ctx.fill('evenodd');
+  // Dark groove where the data area starts, and a bright lip at the outer edge.
+  cctx.strokeStyle = 'rgba(20, 16, 40, 0.55)';
+  cctx.lineWidth = 5;
+  cctx.beginPath();
+  cctx.arc(c, c, hubPx + 6, 0, Math.PI * 2);
+  cctx.stroke();
+  cctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  cctx.lineWidth = 4;
+  cctx.beginPath();
+  cctx.arc(c, c, c - 3, 0, Math.PI * 2);
+  cctx.stroke();
 
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  // Extruded caps use shape coordinates as UVs, so map [-R, R] onto [0, 1].
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  const scale = 1 / (2 * DISC_OUTER_RADIUS);
-  texture.repeat.set(scale, scale);
-  texture.offset.set(0.5, 0.5);
-  return texture;
+  const map = new CanvasTexture(colour);
+  map.colorSpace = SRGBColorSpace;
+  fitToDisc(map);
+  const bumpMap = new CanvasTexture(bump);
+  fitToDisc(bumpMap);
+  return { map, bump: bumpMap };
 }
 
 /** Soft round sprite for the ghost particles. */
 function makeGlowTexture(): CanvasTexture {
-  const size = 64;
+  const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -123,7 +169,8 @@ function makeGlowTexture(): CanvasTexture {
   if (ctx) {
     const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
     gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    gradient.addColorStop(0.35, 'rgba(255, 255, 255, 0.45)');
+    gradient.addColorStop(0.3, 'rgba(255, 255, 255, 0.5)');
+    gradient.addColorStop(0.65, 'rgba(255, 255, 255, 0.12)');
     gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, size, size);
@@ -133,7 +180,24 @@ function makeGlowTexture(): CanvasTexture {
   return texture;
 }
 
+/** Per-point colours that fade from soft purple at the hem to spectral green at the head. */
+function makeGhostColours(positions: Float32Array): Float32Array {
+  const purple = new Color(RIM_PURPLE).lerp(new Color(0xffffff), 0.2);
+  const green = new Color(token('ectoplasm', '#7cff6b')).lerp(new Color(0xffffff), 0.3);
+  const mixed = new Color();
+  const colours = new Float32Array(positions.length);
+  for (let i = 0; i < positions.length; i += 3) {
+    const t = MathUtils.clamp(((positions[i + 1] ?? 0) - GHOST_BOTTOM) / (GHOST_TOP - GHOST_BOTTOM), 0, 1);
+    mixed.copy(purple).lerp(green, t);
+    colours[i] = mixed.r * GHOST_INTENSITY;
+    colours[i + 1] = mixed.g * GHOST_INTENSITY;
+    colours[i + 2] = mixed.b * GHOST_INTENSITY;
+  }
+  return colours;
+}
+
 const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
+const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 
 /**
  * Builds the scene inside `container` and starts rendering. Returns a function that tears everything
@@ -165,8 +229,7 @@ function startScene(container: HTMLElement, onContextLost: () => void): () => vo
     const scene = new Scene();
     scene.background = new Color(token('midnight', '#0e0b16'));
 
-    const camera = new PerspectiveCamera(40, 1, 0.1, 60);
-    camera.position.set(0, 0.9, 6);
+    const camera = new PerspectiveCamera(CAMERA_FOV_DEG, 1, 0.1, 80);
 
     // Procedural reflections for the metal, with no image files.
     const pmrem = track(new PMREMGenerator(renderer), () => pmrem.dispose());
@@ -176,14 +239,17 @@ function startScene(container: HTMLElement, onContextLost: () => void): () => vo
       envMap.dispose();
     });
     scene.environment = envMap;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.5;
 
     const rim = new DirectionalLight(RIM_PURPLE, 4);
     rim.position.set(-3, 2.5, -4);
     scene.add(rim);
-    const fill = new DirectionalLight(token('bone', '#ede6d6'), 0.7);
+    const fill = new DirectionalLight(token('bone', '#ede6d6'), 0.6);
     fill.position.set(3, 1.5, 4);
     scene.add(fill);
+    // A white light circling the disc, so highlights glide across the tracks like light on a real CD.
+    const sweepLight = new PointLight(0xffffff, 45, 0, 2);
+    scene.add(sweepLight);
 
     // Disc: a thin extruded ring, so there is a real hole in the middle.
     const shape = new Shape();
@@ -192,17 +258,22 @@ function startScene(container: HTMLElement, onContextLost: () => void): () => vo
     hole.absarc(0, 0, DISC_HOLE_RADIUS, 0, Math.PI * 2, true);
     shape.holes.push(hole);
     const discGeometry = track(
-      new ExtrudeGeometry(shape, { depth: DISC_THICKNESS, bevelEnabled: false, curveSegments: 96 }),
+      new ExtrudeGeometry(shape, { depth: DISC_THICKNESS, bevelEnabled: false, curveSegments: 128 }),
       () => discGeometry.dispose(),
     );
     discGeometry.translate(0, 0, -DISC_THICKNESS / 2);
-    const discMap = makeDiscTexture();
-    if (discMap) track(discMap, () => discMap.dispose());
+    const textures = makeDiscTextures();
+    if (textures) {
+      track(textures.map, () => textures.map.dispose());
+      track(textures.bump, () => textures.bump.dispose());
+    }
     const discMaterial = track(
       new MeshPhysicalMaterial({
-        map: discMap,
-        metalness: 0.9,
-        roughness: 0.22,
+        map: textures?.map ?? null,
+        bumpMap: textures?.bump ?? null,
+        bumpScale: 1.5,
+        metalness: 0.85,
+        roughness: 0.28,
         iridescence: 1,
         iridescenceIOR: 1.8,
         iridescenceThicknessRange: [250, 700],
@@ -212,21 +283,57 @@ function startScene(container: HTMLElement, onContextLost: () => void): () => vo
       () => discMaterial.dispose(),
     );
     const discMesh = new Mesh(discGeometry, discMaterial);
+
+    // Clear plastic hub ring around the hole, with a bright edge where the data area begins.
+    const hubGeometry = track(new RingGeometry(DISC_HOLE_RADIUS + 0.01, DISC_HUB_RADIUS, 96), () =>
+      hubGeometry.dispose(),
+    );
+    const hubMaterial = track(
+      new MeshPhysicalMaterial({
+        color: 0xffffff,
+        metalness: 0,
+        roughness: 0.08,
+        clearcoat: 1,
+        transparent: true,
+        opacity: 0.38,
+        depthWrite: false,
+      }),
+      () => hubMaterial.dispose(),
+    );
+    const hub = new Mesh(hubGeometry, hubMaterial);
+    hub.position.z = DISC_THICKNESS / 2 + 0.003;
+    const hubEdgeGeometry = track(new RingGeometry(DISC_HUB_RADIUS - 0.012, DISC_HUB_RADIUS + 0.012, 96), () =>
+      hubEdgeGeometry.dispose(),
+    );
+    const hubEdgeMaterial = track(
+      new MeshBasicMaterial({
+        color: token('bone', '#ede6d6'),
+        transparent: true,
+        opacity: 0.75,
+        depthWrite: false,
+      }),
+      () => hubEdgeMaterial.dispose(),
+    );
+    const hubEdge = new Mesh(hubEdgeGeometry, hubEdgeMaterial);
+    hubEdge.position.z = DISC_THICKNESS / 2 + 0.005;
+
+    // The disc lies nearly flat and leans toward the camera; only the mesh spins, the hub stays still.
     const disc = new Group();
-    disc.rotation.x = -1.05;
-    disc.position.set(0, -0.9, 0);
-    disc.add(discMesh);
+    disc.rotation.x = DISC_ROTATION_X;
+    disc.add(discMesh, hub, hubEdge);
     scene.add(disc);
 
-    // Ghost: a point cloud in a ghost silhouette that rises out of the disc.
+    // Ghost: a point cloud in a ghost silhouette that rises out of the hole and hovers above the disc.
+    const ghostPositions = generateGhostPoints(GHOST_POINT_COUNT);
     const ghostGeometry = track(new BufferGeometry(), () => ghostGeometry.dispose());
-    ghostGeometry.setAttribute('position', new BufferAttribute(generateGhostPoints(GHOST_POINT_COUNT), 3));
+    ghostGeometry.setAttribute('position', new BufferAttribute(ghostPositions, 3));
+    ghostGeometry.setAttribute('color', new BufferAttribute(makeGhostColours(ghostPositions), 3));
     const glowTexture = track(makeGlowTexture(), () => glowTexture.dispose());
     const ghostMaterial = track(
       new PointsMaterial({
         map: glowTexture,
-        color: new Color(token('ectoplasm', '#7cff6b')).lerp(new Color(0xffffff), 0.45),
-        size: 0.075,
+        vertexColors: true,
+        size: GHOST_POINT_SIZE,
         sizeAttenuation: true,
         transparent: true,
         opacity: 0,
@@ -236,8 +343,8 @@ function startScene(container: HTMLElement, onContextLost: () => void): () => vo
       () => ghostMaterial.dispose(),
     );
     const ghost = new Points(ghostGeometry, ghostMaterial);
-    ghost.position.set(0, GHOST_START_Y, 0.1);
-    ghost.scale.setScalar(0.3);
+    ghost.scale.setScalar(GHOST_START_SCALE);
+    ghost.position.set(0, GHOST_START_GAP - GHOST_BOTTOM * GHOST_START_SCALE, 0);
     scene.add(ghost);
 
     function resize(): void {
@@ -246,11 +353,11 @@ function startScene(container: HTMLElement, onContextLost: () => void): () => vo
       if (width === 0 || height === 0) return;
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
-      // Pull the camera back on tall screens so the whole disc stays in view.
-      const halfFov = Math.tan(MathUtils.degToRad(camera.fov / 2));
-      camera.position.z = Math.max(6, 2.1 / (halfFov * camera.aspect));
-      camera.lookAt(0, 0.35, 0);
-      camera.updateProjectionMatrix();
+      const position = cameraPosition(cameraDistance(camera.aspect));
+      camera.position.set(position.x, position.y, position.z);
+      camera.lookAt(0, 0, 0);
+      // Shift the picture so the disc sits in the upper middle, leaving the lower part of the canvas for the ghost's glow.
+      camera.setViewOffset(width, height, 0, viewOffsetY(height), width, height);
     }
     const resizeObserver = track(new ResizeObserver(resize), () => resizeObserver.disconnect());
     resizeObserver.observe(container);
@@ -263,18 +370,24 @@ function startScene(container: HTMLElement, onContextLost: () => void): () => vo
 
     function update(dt: number): void {
       elapsed += dt;
-      discMesh.rotation.z -= dt * 0.55;
-      disc.rotation.y = Math.sin(elapsed * 0.4) * 0.12;
+      discMesh.rotation.z -= dt * 0.6;
+      disc.rotation.y = Math.sin(elapsed * 0.4) * 0.06;
 
+      // Sheen: the interference colours drift while the light circles the disc.
+      discMaterial.iridescenceThicknessRange = [220 + 120 * Math.sin(elapsed * 0.7), 620 + 120 * Math.sin(elapsed * 0.5 + 1)];
+      sweepLight.position.set(Math.cos(elapsed * 0.9) * 2.8, 1.6, Math.sin(elapsed * 0.9) * 2.8);
+
+      // Ghost: rises through the hole first, then grows as it clears the disc, then hovers and bobs.
       const rise = easeOutCubic(MathUtils.clamp((elapsed - RISE_DELAY_S) / RISE_DURATION_S, 0, 1));
-      ghost.position.set(
-        0,
-        MathUtils.lerp(GHOST_START_Y, GHOST_END_Y, rise) + Math.sin(elapsed * 1.3) * 0.06 * rise,
-        MathUtils.lerp(0.1, 0.4, rise),
-      );
-      ghost.scale.setScalar(MathUtils.lerp(0.3, 1.25, rise));
-      ghost.rotation.y = Math.sin(elapsed * 0.7) * 0.3 * rise;
-      ghostMaterial.opacity = rise * (0.85 + 0.1 * Math.sin(elapsed * 2));
+      const grow = smoothstep(MathUtils.clamp((rise - 0.3) / 0.7, 0, 1));
+      const scale = MathUtils.lerp(GHOST_START_SCALE, GHOST_SCALE, grow);
+      const gap = MathUtils.lerp(GHOST_START_GAP, GHOST_HOVER_GAP, rise);
+      const bob = Math.sin(elapsed * 1.4) * 0.05 * rise;
+      ghost.scale.setScalar(scale);
+      ghost.position.set(0, gap - GHOST_BOTTOM * scale + bob, 0.1 * rise);
+      // A slight, slow flicker: opacity varies by about 12%.
+      const flicker = 0.88 + 0.12 * Math.sin(elapsed * 9 + Math.sin(elapsed * 3.7) * 2);
+      ghostMaterial.opacity = GHOST_MAX_OPACITY * rise * flicker;
     }
 
     function frame(now: number): void {

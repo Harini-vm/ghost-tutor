@@ -4,16 +4,16 @@
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
   overflow: hidden;
   background: var(--midnight);
 }
 
+/* The scene takes the top two thirds. The disc is centred about 40% down the screen. */
 .scene {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  flex: 1 1 66%;
+  min-height: 0;
   display: grid;
-  place-items: center;
 }
 
 .canvasHost {
@@ -27,29 +27,32 @@
   height: 100%;
 }
 
+/* Static picture: height-driven so the disc stays under 45% of the viewport height. */
 .staticDisc {
-  width: min(92vw, 36rem);
-  max-height: 60%;
-  height: auto;
-  margin-bottom: 22vh;
+  align-self: start;
+  justify-self: center;
+  height: 45vh;
+  max-width: 92vw;
+  width: auto;
+  aspect-ratio: 4 / 3;
+  margin-top: 8vh;
 }
 
-/* A dark band behind the text keeps it readable over the bright particle glow. */
+/* The title and buttons live in the bottom third, on the page background, below the scene. */
 .content {
-  position: relative;
+  flex: 0 0 auto;
+  min-height: 34%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--space-3);
-  padding: 3.5rem var(--space-3) var(--space-4);
+  padding: var(--space-3);
   text-align: center;
-  /* Fade in over the first 3rem, then stay solid so every line of text sits on a dark background. */
-  background: linear-gradient(to bottom, rgb(14 11 22 / 0%), rgb(14 11 22 / 94%) 3rem);
 }
-
 .title {
   margin: 0;
-  max-width: 28ch;
+  max-width: 60ch;
   font-family: var(--font-display);
   font-size: clamp(1.25rem, 4.5vw, 2rem);
   line-height: 1.25;

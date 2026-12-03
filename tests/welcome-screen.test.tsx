@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
+  WELCOME_INPUT_DELAY_MS,
   WELCOME_SEEN_KEY,
   WelcomeScreen,
   hasSeenWelcome,
@@ -37,11 +38,19 @@ function setReducedMotion(reduced: boolean): void {
   })) as unknown as typeof window.matchMedia;
 }
 
-async function render(props: { webglAvailable: boolean }) {
+/** Most tests skip the input delay; the delay itself has its own tests below. */
+async function render(props: { webglAvailable: boolean; inputDelayMs?: number }) {
   const onEnter = vi.fn();
   const onTryDemo = vi.fn();
   await act(async () => {
-    root.render(<WelcomeScreen onEnter={onEnter} onTryDemo={onTryDemo} webglAvailable={props.webglAvailable} />);
+    root.render(
+      <WelcomeScreen
+        onEnter={onEnter}
+        onTryDemo={onTryDemo}
+        webglAvailable={props.webglAvailable}
+        inputDelayMs={props.inputDelayMs ?? 0}
+      />,
+    );
   });
   await flush();
   return { onEnter, onTryDemo };
@@ -147,5 +156,42 @@ describe('welcome-seen flag', () => {
     markWelcomeSeen();
     expect(localStorage.getItem('ghost-welcome-seen')).toBe('1');
     expect(hasSeenWelcome()).toBe(true);
+  });
+});
+
+describe('WelcomeScreen input delay (one key press must not skip boot and welcome)', () => {
+  const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+
+  it('waits 600 ms by default', () => {
+    expect(WELCOME_INPUT_DELAY_MS).toBe(600);
+  });
+
+  it('ignores keys, key repeats and button clicks right after it appears, then accepts input', async () => {
+    const { onEnter, onTryDemo } = await render({ webglAvailable: false, inputDelayMs: 150 });
+
+    // The press that skipped the boot screen, its repeats, and a follow-up click or Enter on the focused button.
+    await press('Enter');
+    await press('Enter', { repeat: true });
+    await press(' ');
+    await act(async () => button('Try the demo disc').click());
+    await act(async () => button('Enter').click());
+    expect(onEnter).not.toHaveBeenCalled();
+    expect(onTryDemo).not.toHaveBeenCalled();
+
+    await wait(200);
+    await press('x', { repeat: true }); // a held key still does nothing
+    expect(onEnter).not.toHaveBeenCalled();
+    await press('x');
+    expect(onEnter).toHaveBeenCalledTimes(1);
+    expect(onTryDemo).not.toHaveBeenCalled();
+  });
+
+  it('buttons work after the delay too', async () => {
+    const { onEnter, onTryDemo } = await render({ webglAvailable: false, inputDelayMs: 100 });
+    await act(async () => button('Enter').click());
+    expect(onEnter).not.toHaveBeenCalled();
+    await wait(150);
+    await act(async () => button('Try the demo disc').click());
+    expect(onTryDemo).toHaveBeenCalledTimes(1);
   });
 });
