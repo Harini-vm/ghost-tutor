@@ -5,10 +5,13 @@ import type { ChatTurn } from '../../../core/chat';
 import { getDb } from '../../../core/db';
 import type { Chunk } from '../../../core/ingest';
 import {
+  GPU_OUT_OF_MEMORY,
   SILENT_REPLY,
   appendToken,
   buildPrompt,
   createWebLlmBackend,
+  isDeviceLostError,
+  isLightModeEnabled,
   isModelCached as defaultIsModelCached,
 } from '../../../core/llm';
 import type { LlmBackend } from '../../../core/llm';
@@ -18,6 +21,8 @@ import {
   queryTerms,
   retrieve,
   shouldAnswer,
+  whisperAnswer,
+  WHISPER_PREFIX,
 } from '../../../core/retrieve';
 import type { BM25Index, Citation, RetrievedChunk } from '../../../core/retrieve';
 import styles from './seance.module.css';
@@ -54,8 +59,6 @@ export interface SeanceProps {
 /** Approximate one-time model download size, shown on the summon button. */
 export const MODEL_DOWNLOAD_SIZE_LABEL = '~0.9 GB';
 export const SUMMON_LABEL = `Summon the ghost (${MODEL_DOWNLOAD_SIZE_LABEL}, one-time download)`;
-export const WEBGPU_REQUIRED_TEXT =
-  'The ghost needs WebGPU to appear. Please open Ghost Tutor in Chrome or Edge on a desktop computer.';
 export const MODEL_LOAD_ERROR =
   "The ghost couldn't be summoned. Please check your connection and try again.";
 
@@ -77,6 +80,27 @@ export const BLANK_QUESTION_ERROR = 'Please type a question first.';
 export const LOAD_ERROR = "This disc's notes couldn't be loaded. Please close the window and try again.";
 export const SAVE_ERROR = "This answer couldn't be saved, but you can still read it here.";
 export const GENERATION_ERROR = 'The ghost lost its train of thought. Please try again.';
+export const GPU_MEMORY_ERROR = 'The ghost ran out of graphics memory. Close other tabs and try again.';
+export const LIGHT_MODE_NOTE = 'Light ghost (low-memory mode)';
+export const WHISPER_NOTE = 'Whisper mode (no GPU)';
+/** localStorage key set after a GPU failure so later sessions skip the LLM. */
+export const WHISPER_MODE_KEY = 'ghost-whisper-mode';
+
+function isWhisperModeEnabled(): boolean {
+  try {
+    return localStorage.getItem(WHISPER_MODE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function rememberWhisperMode(): void {
+  try {
+    localStorage.setItem(WHISPER_MODE_KEY, '1');
+  } catch {
+    // Storage unavailable: whisper mode lasts for this session only.
+  }
+}
 export const THINKING_TEXT = 'The ghost is thinking…';
 
 /** A turn as shown on screen; `sources` is only known for turns asked this session. */
@@ -105,6 +129,10 @@ export function Seance({
   const [generating, setGenerating] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [pending, setPending] = useState<{ question: string; answer: string } | null>(null);
+  const [lightMode, setLightMode] = useState(isLightModeEnabled);
+  // Set after a GPU failure (and remembered); without WebGPU whisper mode is always on.
+  const [whisperFallback, setWhisperFallback] = useState(isWhisperModeEnabled);
+  const whisperMode = !gpuAvailable || whisperFallback;
   const [allChunks, setAllChunks] = useState<Chunk[]>([]);
   const [opened, setOpened] = useState<string | null>(null);
 
@@ -221,10 +249,27 @@ export function Seance({
     const citations = dedupeCitations(
       retrieved.map((r) => ({ fileName: r.fileName, pageNumber: r.pageNumber })),
     );
+    const whisper = async (): Promise<void> => {
+      const text = whisperAnswer(terms, retrieved);
+      await persist({
+        id: makeId(),
+        discId,
+        question: asked,
+        answer: text === '' ? SILENT_REPLY : `${WHISPER_PREFIX} ${text}`,
+        citations: text === '' ? [] : citations,
+        createdAt,
+        sources: retrieved,
+      });
+    };
+    if (whisperMode) {
+      await whisper();
+      return;
+    }
     const controller = new AbortController();
     abortRef.current = controller;
     let answer = '';
     let failed = false;
+    let gpuLost = false;
     let failureMessage = GENERATION_ERROR;
     setGenerating(true);
     setThinking(true);
@@ -252,16 +297,27 @@ export function Seance({
           }
         },
       });
-    } catch {
-      failed = true;
+    } catch (e) {
+      console.error('[ghost] generation failed', e);
+      gpuLost = isDeviceLostError(e) || (e instanceof Error && e.message === GPU_OUT_OF_MEMORY);
+      if (gpuLost) failureMessage = GPU_MEMORY_ERROR;
+      // With no partial text we fall back to whisper mode instead of showing an error.
+      failed = !(gpuLost && answer === '');
     }
 
     abortRef.current = null;
     if (aliveRef.current) {
+      setLightMode(backendRef.current?.isLightMode?.() ?? isLightModeEnabled());
       setGenerating(false);
       setThinking(false);
       setPending(null);
       if (failed) setError(failureMessage);
+    }
+    if (gpuLost) rememberWhisperMode();
+    if (gpuLost && aliveRef.current) setWhisperFallback(true);
+    if (gpuLost && answer === '') {
+      await whisper();
+      return;
     }
     // Complete, stopped, or failed after partial output: keep and save what we have.
     if (answer !== '') {
@@ -349,14 +405,10 @@ export function Seance({
           {error}
         </p>
       )}
+      {whisperMode && <p className={styles.note}>{WHISPER_NOTE}</p>}
 
-      {!gpuAvailable && (
-        <p role="alert" className={styles.error}>
-          {WEBGPU_REQUIRED_TEXT}
-        </p>
-      )}
-
-      {gpuAvailable && modelState === 'uncached' && (
+      {!whisperMode && lightMode && <p className={styles.note}>{LIGHT_MODE_NOTE}</p>}
+      {gpuAvailable && !whisperFallback && modelState === 'uncached' && (
         <button type="button" className={styles.button} onClick={() => void onSummon()}>
           {SUMMON_LABEL}
         </button>
@@ -366,7 +418,7 @@ export function Seance({
         <p role="status">Installing from disc 1 of 3: {downloadPercent}%</p>
       )}
 
-      {gpuAvailable && (modelState === 'ready' || modelState === 'checking') && (
+      {(whisperMode || modelState === 'ready' || modelState === 'checking') && (
       <form onSubmit={(e) => void onSubmit(e)} noValidate className={styles.form}>
         <label className={styles.field}>
           Ask the ghost
@@ -387,7 +439,7 @@ export function Seance({
           <button
             type="submit"
             className={styles.button}
-            disabled={generating || loading || modelState !== 'ready'}
+            disabled={generating || loading || (!whisperMode && modelState !== 'ready')}
           >
             Ask
           </button>

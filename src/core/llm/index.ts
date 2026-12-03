@@ -1,4 +1,4 @@
-import { CreateWebWorkerMLCEngine, hasModelInCache } from "@mlc-ai/web-llm";
+﻿import { CreateWebWorkerMLCEngine, hasModelInCache } from "@mlc-ai/web-llm";
 import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 
 /** Fixed reply when the notes do not cover the question. */
@@ -11,9 +11,45 @@ export const MODEL_ID_F32 = "Llama-3.2-1B-Instruct-q4f32_1-MLC";
 const TEMPERATURE = 0.2;
 const MAX_TOKENS = 350;
 
+/** Smaller models used when the GPU runs out of memory with the default one. */
+export const LIGHT_MODEL_ID_F16 = "SmolLM2-360M-Instruct-q4f16_1-MLC";
+export const LIGHT_MODEL_ID_F32 = "SmolLM2-360M-Instruct-q4f32_1-MLC";
+/** localStorage key remembering that this device needs the light model. */
+export const LIGHT_MODE_KEY = "ghost-light-mode";
+/** Error message thrown when even the light model fails on this GPU. */
+export const GPU_OUT_OF_MEMORY = "GPU_OUT_OF_MEMORY";
+
 /** Picks the model id based on the GPU shader-f16 feature (4.2a). */
 export function selectModelId(hasShaderF16: boolean): string {
   return hasShaderF16 ? MODEL_ID_F16 : MODEL_ID_F32;
+}
+
+/** Picks the light model id based on the GPU shader-f16 feature. */
+export function selectLightModelId(hasShaderF16: boolean): string {
+  return hasShaderF16 ? LIGHT_MODEL_ID_F16 : LIGHT_MODEL_ID_F32;
+}
+
+/** True when this device previously needed the light model. Never throws. */
+export function isLightModeEnabled(): boolean {
+  try {
+    return localStorage.getItem(LIGHT_MODE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function rememberLightMode(): void {
+  try {
+    localStorage.setItem(LIGHT_MODE_KEY, "1");
+  } catch {
+    // Storage unavailable (private mode): light mode lasts for this session only.
+  }
+}
+
+/** True for the errors WebLLM raises when the GPU device is lost or the engine was disposed. */
+export function isDeviceLostError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return ["ModelNotLoaded", "disposed", "Device was lost"].some((s) => message.includes(s));
 }
 
 /** Chat messages sent to the model. */
@@ -72,6 +108,8 @@ export interface LlmBackend {
   init(onProgress: (report: InitProgress) => void): Promise<void>;
   /** Streams tokens for one prompt; resolves when generation ends or is aborted. */
   generate(prompt: Prompt, options: GenerateOptions): Promise<void>;
+  /** True while the low-memory model is in use. Optional so other backends may omit it. */
+  isLightMode?(): boolean;
 }
 
 /** Reads shader-f16 support from the GPU adapter, before engine creation. */
@@ -83,7 +121,8 @@ async function detectShaderF16(): Promise<boolean> {
 
 /** True when the model that would be used is already in WebLLM's cache (no download needed). */
 export async function isModelCached(): Promise<boolean> {
-  const modelId = selectModelId(await detectShaderF16());
+  const f16 = await detectShaderF16();
+  const modelId = isLightModeEnabled() ? selectLightModelId(f16) : selectModelId(f16);
   return hasModelInCache(modelId);
 }
 
@@ -96,41 +135,112 @@ export function createWebLlmBackend(
     new Worker(new URL("../../workers/llm-worker.ts", import.meta.url), { type: "module" }),
 ): LlmBackend {
   let engine: WebWorkerMLCEngine | null = null;
+  let worker: Worker | null = null;
+  let light = isLightModeEnabled();
+  let everInitialised = false;
 
-  return {
-    async init(onProgress) {
-      if (engine) return;
-      const modelId = selectModelId(await detectShaderF16());
-      engine = await CreateWebWorkerMLCEngine(createWorker(), modelId, {
+  /** Loads the default or light model into a fresh worker. */
+  async function load(onProgress: (report: InitProgress) => void): Promise<void> {
+    const f16 = await detectShaderF16();
+    const modelId = light ? selectLightModelId(f16) : selectModelId(f16);
+    const w = createWorker();
+    worker = w;
+    try {
+      engine = await CreateWebWorkerMLCEngine(w, modelId, {
         initProgressCallback: (report) =>
           onProgress({ text: report.text, progressFraction: report.progress }),
       });
-    },
+    } catch (e) {
+      reset();
+      throw e;
+    }
+    everInitialised = true;
+  }
 
-    async generate(prompt, { onToken, signal }) {
-      if (!engine) throw new Error("LlmBackend not initialised");
-      const active = engine;
-      const onAbort = () => {
-        void active.interruptGenerate();
-      };
-      if (signal?.aborted) return;
-      signal?.addEventListener("abort", onAbort);
-      try {
-        const stream = await active.chat.completions.create({
-          messages: [
-            { role: "system", content: prompt.system },
-            { role: "user", content: prompt.user },
-          ],
-          stream: true,
-          temperature: TEMPERATURE,
-          max_tokens: MAX_TOKENS,
-        });
-        for await (const chunk of stream) {
-          const token = chunk.choices[0]?.delta.content;
-          if (token) onToken(token);
+  /** Drops the engine and kills its worker so the GPU memory is released. */
+  function reset(): void {
+    try {
+      void Promise.resolve(engine?.unload()).catch(() => undefined);
+    } catch {
+      // The engine may already be disposed; nothing left to release.
+    }
+    worker?.terminate();
+    worker = null;
+    engine = null;
+  }
+
+  /** Streams one request on the current engine. Returns how many tokens were emitted. */
+  async function stream(
+    prompt: Prompt,
+    onToken: (token: string) => void,
+    signal: AbortSignal | undefined,
+  ): Promise<number> {
+    if (!engine) throw new Error("LlmBackend not initialised");
+    const active = engine;
+    const onAbort = () => {
+      void active.interruptGenerate();
+    };
+    signal?.addEventListener("abort", onAbort);
+    let emitted = 0;
+    try {
+      const chunks = await active.chat.completions.create({
+        messages: [
+          { role: "system", content: prompt.system },
+          { role: "user", content: prompt.user },
+        ],
+        stream: true,
+        temperature: TEMPERATURE,
+        max_tokens: MAX_TOKENS,
+      });
+      for await (const chunk of chunks) {
+        const token = chunk.choices[0]?.delta.content;
+        if (token) {
+          emitted += 1;
+          onToken(token);
         }
-      } finally {
-        signal?.removeEventListener("abort", onAbort);
+      }
+    } catch (e) {
+      throw Object.assign(e instanceof Error ? e : new Error(String(e)), { tokensEmitted: emitted });
+    } finally {
+      signal?.removeEventListener("abort", onAbort);
+    }
+    return emitted;
+  }
+
+  return {
+    isLightMode: () => light,
+    async init(onProgress) {
+      if (engine) return;
+      await load(onProgress);
+    },
+    async generate(prompt, { onToken, signal }) {
+      if (signal?.aborted) return;
+      // After a failed recovery the engine is null; load it again on the next question.
+      if (!engine && everInitialised) await load(() => undefined);
+      try {
+        await stream(prompt, onToken, signal);
+      } catch (e) {
+        console.error("[ghost] webllm generate failed", e);
+        if (signal?.aborted || !isDeviceLostError(e)) throw e;
+        const emitted = (e as { tokensEmitted?: number }).tokensEmitted ?? 0;
+        // Retry once with the light model, unless the user already saw partial text.
+        reset();
+        const wasLight = light;
+        light = true;
+        if (emitted > 0) {
+          rememberLightMode();
+          throw e;
+        }
+        try {
+          await load(() => undefined);
+          await stream(prompt, onToken, signal);
+        } catch (retryError) {
+          console.error("[ghost] webllm light-model retry failed", retryError);
+          reset();
+          light = wasLight;
+          throw new Error(GPU_OUT_OF_MEMORY, { cause: retryError });
+        }
+        rememberLightMode();
       }
     },
   };

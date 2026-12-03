@@ -110,3 +110,9 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+.note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--bone);
+}

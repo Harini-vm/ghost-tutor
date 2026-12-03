@@ -1,4 +1,4 @@
-import type { Chunk } from "../ingest";
+﻿import type { Chunk } from "../ingest";
 
 export interface IndexedChunkRef {
   chunkId: string;
@@ -213,3 +213,45 @@ export function deserialize(data: string): BM25Index {
   };
 }
 
+/** Prefix the UI puts before a whisper answer. */
+export const WHISPER_PREFIX = "The ghost whispers from your notes:";
+/** Most sentences a whisper answer contains. */
+export const WHISPER_MAX_SENTENCES = 3;
+
+function splitSentences(text: string): string[] {
+  return text
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+/**
+ * Offline fallback answer, built without an LLM. Picks up to WHISPER_MAX_SENTENCES
+ * sentences from the retrieved chunks that contain the most distinct query terms
+ * (ties go to the higher-ranked chunk, then the earlier sentence), and returns them in
+ * reading order, joined with spaces. Returns "" when no sentence contains a term.
+ */
+export function whisperAnswer(terms: string[], retrieved: RetrievedChunk[]): string {
+  const wanted = new Set(terms);
+  if (wanted.size === 0) return "";
+  const seen = new Set<string>();
+  const candidates: { sentence: string; score: number; order: number }[] = [];
+  let order = 0;
+  for (const chunk of retrieved) {
+    for (const sentence of splitSentences(chunk.text)) {
+      order += 1;
+      if (seen.has(sentence)) continue;
+      seen.add(sentence);
+      const present = new Set(tokenize(sentence));
+      let score = 0;
+      for (const term of wanted) if (present.has(term)) score += 1;
+      if (score > 0) candidates.push({ sentence, score, order });
+    }
+  }
+  const picked = [...candidates]
+    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .slice(0, WHISPER_MAX_SENTENCES)
+    .sort((a, b) => a.order - b.order);
+  if (picked.length === 0) return "";
+  return picked.map((c) => c.sentence).join(" ");
+}

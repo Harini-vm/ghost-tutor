@@ -3,10 +3,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
   Seance,
-  WEBGPU_REQUIRED_TEXT,
+  WHISPER_MODE_KEY,
+  WHISPER_NOTE,
   type SeanceStores,
 } from '../src/ui/features/seance/Seance';
+import { GPU_OUT_OF_MEMORY } from '../src/core/llm';
 import type { GenerateOptions, LlmBackend } from '../src/core/llm';
+import { WHISPER_PREFIX } from '../src/core/retrieve';
 import type { Chunk } from '../src/core/ingest';
 import { build } from '../src/core/retrieve';
 
@@ -44,32 +47,123 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+  localStorage.clear();
   delete (navigator as { gpu?: unknown }).gpu;
 });
 
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
-describe('Seance WebGPU gate', () => {
-  it('shows the Chrome/Edge message and never starts a model download without navigator.gpu', async () => {
-    delete (navigator as { gpu?: unknown }).gpu;
-    const init = vi.fn(async () => undefined);
-    const backend: LlmBackend = { init, generate: vi.fn(async () => undefined) } as unknown as LlmBackend;
-    const isModelCached = vi.fn(async () => false);
+async function ask(text: string): Promise<void> {
+  const input = container.querySelector('input') as HTMLInputElement;
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setter.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => {
+    container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await flush();
+}
 
+describe('Seance whisper mode', () => {
+  it('answers from the notes with citations when WebGPU is missing, without touching the model', async () => {
+    delete (navigator as { gpu?: unknown }).gpu;
+    const stores = makeStores();
+    const init = vi.fn(async () => undefined);
+    const generate = vi.fn(async () => undefined);
+    const backend = { init, generate } as unknown as LlmBackend;
+    const isModelCached = vi.fn(async () => false);
     await act(async () => {
-      root.render(<Seance discId="d1" backend={backend} stores={makeStores()} isModelCached={isModelCached} />);
+      root.render(<Seance discId="d1" backend={backend} stores={stores} isModelCached={isModelCached} />);
     });
     await flush();
-
-    expect(container.textContent).toContain(WEBGPU_REQUIRED_TEXT);
-    expect(WEBGPU_REQUIRED_TEXT).toMatch(/Chrome or Edge on a desktop/);
+    expect(container.textContent).toContain(WHISPER_NOTE);
     expect(container.textContent).not.toContain('Summon the ghost');
-    expect(container.querySelector('form')).toBeNull();
+    expect(localStorage.getItem(WHISPER_MODE_KEY)).toBeNull();
+    await ask('mitochondria energy');
+    expect(container.textContent).toContain(`${WHISPER_PREFIX} Mitochondria produce energy for the cell.`);
+    expect(container.textContent).toContain('notes.md, p. 1');
+    expect(stores.saveTurn).toHaveBeenCalledTimes(1);
+    expect(stores.saveTurn.mock.calls[0]?.[0]).toMatchObject({
+      discId: 'd1',
+      citations: [{ fileName: 'notes.md', pageNumber: 1 }],
+    });
     expect(init).not.toHaveBeenCalled();
+    expect(generate).not.toHaveBeenCalled();
     expect(isModelCached).not.toHaveBeenCalled();
   });
-});
 
+  it('still gives the silent reply first when the notes do not cover the question', async () => {
+    delete (navigator as { gpu?: unknown }).gpu;
+    const stores = makeStores();
+    await act(async () => {
+      root.render(<Seance discId="d1" stores={stores} isModelCached={async () => false} />);
+    });
+    await flush();
+    await ask('quantum chromodynamics');
+    expect(container.textContent).not.toContain(WHISPER_PREFIX);
+    expect(stores.saveTurn.mock.calls[0]?.[0]).toMatchObject({ citations: [] });
+  });
+
+  it('falls back to whisper after GPU_OUT_OF_MEMORY and stays in whisper mode', async () => {
+    (navigator as { gpu?: unknown }).gpu = {};
+    const stores = makeStores();
+    const generate = vi.fn(async () => {
+      throw new Error(GPU_OUT_OF_MEMORY);
+    });
+    const backend = { init: vi.fn(async () => undefined), generate } as unknown as LlmBackend;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await act(async () => {
+      root.render(<Seance discId="d1" backend={backend} stores={stores} isModelCached={async () => true} />);
+    });
+    await flush();
+    expect(container.textContent).not.toContain(WHISPER_NOTE);
+    await ask('mitochondria energy');
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain(WHISPER_PREFIX);
+    expect(container.textContent).toContain(WHISPER_NOTE);
+    expect(localStorage.getItem(WHISPER_MODE_KEY)).not.toBeNull();
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(stores.saveTurn).toHaveBeenCalledTimes(1);
+    await ask('mitochondria energy');
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(stores.saveTurn).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts in whisper mode, never calling the LLM, when the flag is already set', async () => {
+    (navigator as { gpu?: unknown }).gpu = {};
+    localStorage.setItem(WHISPER_MODE_KEY, '1');
+    const generate = vi.fn(async () => undefined);
+    const backend = { init: vi.fn(async () => undefined), generate } as unknown as LlmBackend;
+    await act(async () => {
+      root.render(<Seance discId="d1" backend={backend} stores={makeStores()} isModelCached={async () => true} />);
+    });
+    await flush();
+    expect(container.textContent).toContain(WHISPER_NOTE);
+    await ask('mitochondria energy');
+    expect(container.textContent).toContain(WHISPER_PREFIX);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('also falls back on a raw device-lost error', async () => {
+    (navigator as { gpu?: unknown }).gpu = {};
+    const stores = makeStores();
+    const backend = {
+      init: vi.fn(async () => undefined),
+      generate: vi.fn(async () => {
+        throw new Error('Device was lost');
+      }),
+    } as unknown as LlmBackend;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await act(async () => {
+      root.render(<Seance discId="d1" backend={backend} stores={stores} isModelCached={async () => true} />);
+    });
+    await flush();
+    await ask('mitochondria energy');
+    expect(container.textContent).toContain(WHISPER_PREFIX);
+  });
+});
 describe('Seance Stop', () => {
   it('keeps the partial answer on Stop and saves it with saveTurn', async () => {
     (navigator as { gpu?: unknown }).gpu = {};
