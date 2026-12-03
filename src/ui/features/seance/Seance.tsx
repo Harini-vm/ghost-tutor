@@ -9,6 +9,7 @@ import {
   SILENT_REPLY,
   appendToken,
   buildPrompt,
+  clearLightMode,
   createWebLlmBackend,
   isDeviceLostError,
   isLightModeEnabled,
@@ -83,6 +84,7 @@ export const GENERATION_ERROR = 'The ghost lost its train of thought. Please try
 export const GPU_MEMORY_ERROR = 'The ghost ran out of graphics memory. Close other tabs and try again.';
 export const LIGHT_MODE_NOTE = 'Light ghost (low-memory mode)';
 export const WHISPER_NOTE = 'Whisper mode (no GPU)';
+export const TRY_FULL_GHOST_LABEL = 'Try the full ghost';
 /** localStorage key set after a GPU failure so later sessions skip the LLM. */
 export const WHISPER_MODE_KEY = 'ghost-whisper-mode';
 
@@ -91,6 +93,14 @@ function isWhisperModeEnabled(): boolean {
     return localStorage.getItem(WHISPER_MODE_KEY) !== null;
   } catch {
     return false;
+  }
+}
+
+function forgetWhisperMode(): void {
+  try {
+    localStorage.removeItem(WHISPER_MODE_KEY);
+  } catch {
+    // Storage unavailable: nothing was remembered.
   }
 }
 
@@ -130,6 +140,8 @@ export function Seance({
   const [thinking, setThinking] = useState(false);
   const [pending, setPending] = useState<{ question: string; answer: string } | null>(null);
   const [lightMode, setLightMode] = useState(isLightModeEnabled);
+  // Bumped by 'Try the full ghost' to re-run the model-cache check.
+  const [cacheCheck, setCacheCheck] = useState(0);
   // Set after a GPU failure (and remembered); without WebGPU whisper mode is always on.
   const [whisperFallback, setWhisperFallback] = useState(isWhisperModeEnabled);
   const whisperMode = !gpuAvailable || whisperFallback;
@@ -188,7 +200,21 @@ export function Seance({
     return () => {
       cancelled = true;
     };
-  }, [gpuAvailable, isModelCached]);
+  }, [gpuAvailable, isModelCached, cacheCheck]);
+
+  /** Leaves whisper mode: forgets the saved GPU failure and offers the model again. */
+  function onTryFullGhost(): void {
+    forgetWhisperMode();
+    clearLightMode();
+    setWhisperFallback(false);
+    setLightMode(false);
+    setError(null);
+    readyRef.current = false;
+    // A backend this component created remembers light mode, so make a fresh one on next use.
+    if (!backend) backendRef.current = undefined;
+    setModelState('checking');
+    setCacheCheck((n) => n + 1);
+  }
 
   async function onSummon(): Promise<void> {
     if (modelState !== 'uncached') return;
@@ -406,6 +432,11 @@ export function Seance({
         </p>
       )}
       {whisperMode && <p className={styles.note}>{WHISPER_NOTE}</p>}
+      {gpuAvailable && whisperFallback && (
+        <button type="button" className={styles.button} onClick={onTryFullGhost}>
+          {TRY_FULL_GHOST_LABEL}
+        </button>
+      )}
 
       {!whisperMode && lightMode && <p className={styles.note}>{LIGHT_MODE_NOTE}</p>}
       {gpuAvailable && !whisperFallback && modelState === 'uncached' && (

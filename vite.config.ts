@@ -10,7 +10,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // The WebLLM runtime chunk is larger than Workbox's 2 MiB default; precache it so the app works offline.
-      workbox: { maximumFileSizeToCacheInBytes: 10 * 1024 * 1024 },
+      // The demo disc notes (public/demo/*.md) are precached too, so "Load demo disc" works offline.
+      workbox: {
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,md}'],
+      },
       manifest: {
         name: 'Ghost Tutor',
         short_name: 'Ghost Tutor',

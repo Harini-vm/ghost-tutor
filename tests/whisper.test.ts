@@ -69,15 +69,37 @@ describe('whisperAnswer', () => {
 });
 
 describe('whisperAnswer Markdown cleanup', () => {
-  it('turns a table row into clean text, dropping pipes, separators and the header', () => {
+  it('turns a table row into a sentence: cells joined with " — ", ending in "."', () => {
     const table = [
       '| Organelle | Function |',
       '|---|---|',
       '| **Mitochondria** | Produce energy for the cell |',
     ].join('\n');
     const answer = whisperAnswer(['mitochondria', 'energy'], [chunk('a', table)]);
-    expect(answer).toBe('Mitochondria Produce energy for the cell');
+    expect(answer).toBe('Mitochondria — Produce energy for the cell.');
     expect(answer).not.toMatch(/[|*]/);
+  });
+
+  it('ends every table row with a period so rows do not run together', () => {
+    const table = [
+      '| Organelle | Job | Where |',
+      '| --- | --- | --- |',
+      '| **Nucleus** | Stores DNA | Centre of the cell |',
+      '| __Ribosome__ | Builds proteins | Cytoplasm and ER |',
+    ].join('\n');
+    const answer = whisperAnswer(['nucleus', 'ribosome'], [chunk('a', table)]);
+    expect(answer).toBe(
+      'Nucleus — Stores DNA — Centre of the cell. Ribosome — Builds proteins — Cytoplasm and ER.',
+    );
+  });
+
+  it('does not add a second period to a row that already ends a sentence', () => {
+    const answer = whisperAnswer(['nucleus'], [chunk('a', '| Nucleus | Stores the DNA of the cell. |')]);
+    expect(answer).toBe('Nucleus — Stores the DNA of the cell.');
+  });
+
+  it('skips a table header row because it has fewer than three words', () => {
+    expect(whisperAnswer(['organelle'], [chunk('a', '| Organelle | Function |')])).toBe('');
   });
 
   it('strips headings, list markers, bold and underscore emphasis, and collapses spaces', () => {

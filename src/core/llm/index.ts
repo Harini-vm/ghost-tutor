@@ -38,6 +38,15 @@ export function isLightModeEnabled(): boolean {
   }
 }
 
+/** Forgets that this device needed the light model, so the full model is tried again. */
+export function clearLightMode(): void {
+  try {
+    localStorage.removeItem(LIGHT_MODE_KEY);
+  } catch {
+    // Storage unavailable: nothing was remembered.
+  }
+}
+
 function rememberLightMode(): void {
   try {
     localStorage.setItem(LIGHT_MODE_KEY, "1");

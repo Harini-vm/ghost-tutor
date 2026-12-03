@@ -39,6 +39,34 @@ export async function createDisc(name: string, subject: string): Promise<Disc> {
   return disc;
 }
 
+/**
+ * Deletes a Disc with its chunks, BM25 index and chat history in one transaction,
+ * so a failure leaves everything in place. Deleting a missing disc is a no-op.
+ */
+export async function deleteDisc(discId: string): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction(['discs', 'chunks', 'indexes', 'chatHistory'], 'readwrite');
+  try {
+    const chunkIds = await tx.objectStore('chunks').index('discId').getAllKeys(discId);
+    const turnIds = await tx.objectStore('chatHistory').index('discId').getAllKeys(discId);
+    await Promise.all([
+      tx.objectStore('discs').delete(discId),
+      tx.objectStore('indexes').delete(discId),
+      ...chunkIds.map((id) => tx.objectStore('chunks').delete(id)),
+      ...turnIds.map((id) => tx.objectStore('chatHistory').delete(id)),
+    ]);
+    await tx.done;
+  } catch (err) {
+    try {
+      tx.abort();
+    } catch {
+      // transaction already finished or aborted
+    }
+    await tx.done.catch(() => undefined);
+    throw err;
+  }
+}
+
 export async function listDiscs(): Promise<Disc[]> {
   const db = await getDb();
   return db.getAll('discs');

@@ -245,9 +245,17 @@ const WHISPER_MIN_WORDS = 3;
 
 /** Strips Markdown from one line-sized fragment. Table separator rows become "". */
 function stripMarkdown(fragment: string): string {
-  if (/^[\s|:-]*-[\s|:-]*$/.test(fragment) && fragment.includes("|")) return "";
+  if (fragment.includes("|")) {
+    if (/^[\s|:-]*-[\s|:-]*$/.test(fragment)) return "";
+    // A table row reads as one sentence: cells joined with " — ", ending in ".".
+    const row = fragment
+      .split("|")
+      .map((cell) => cell.replace(/\*\*|__/g, "").replace(/\s+/g, " ").trim())
+      .filter((cell) => cell.length > 0)
+      .join(" — ");
+    return /[.!?]$/.test(row) || row === "" ? row : `${row}.`;
+  }
   return fragment
-    .replace(/\|/g, " ")
     .replace(/\*\*|__/g, "")
     .replace(/^\s*#+\s*/, "")
     .replace(/^\s*[-*]\s+/, "")
@@ -263,7 +271,7 @@ function splitSentences(text: string): string[] {
   return text
     .split(/(?<=[.!?])\s+|\n+/)
     .map(stripMarkdown)
-    .filter((s) => s.split(" ").length >= WHISPER_MIN_WORDS);
+    .filter((s) => s.split(" ").filter((w) => /[\p{L}\p{N}]/u.test(w)).length >= WHISPER_MIN_WORDS);
 }
 
 /**

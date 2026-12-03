@@ -19,6 +19,16 @@ let dbPromise: Promise<IDBPDatabase<GhostTutorDB>> | undefined;
 /** Opens (once) the shared `ghost-tutor` database, creating stores on first use. */
 export function getDb(): Promise<IDBPDatabase<GhostTutorDB>> {
   dbPromise ??= openDB<GhostTutorDB>(DB_NAME, DB_VERSION, {
+    // Another tab wants to upgrade the database: let it, then load the new version.
+    blocking() {
+      void closeDb().finally(() => {
+        if (typeof location !== 'undefined') location.reload();
+      });
+    },
+    // The browser dropped the connection (for example storage was cleared): reopen on next use.
+    terminated() {
+      dbPromise = undefined;
+    },
     upgrade(db, oldVersion) {
       // Fresh install (0 -> 2): create the version 1 stores first.
       if (oldVersion < 1) {

@@ -1,21 +1,25 @@
 .desktop {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .workspace {
+  position: relative;
   flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-4);
+  min-height: 0;
+  overflow: hidden;
+  /* Window z-indexes stay inside the workspace so the taskbar and Start menu always win. */
+  isolation: isolate;
 }
 
 .window {
-  width: min(32rem, 100%);
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: min(34rem, calc(100% - 1rem));
   background: var(--surface);
   color: var(--text);
   border: 2px solid var(--bevel-light);
@@ -24,10 +28,44 @@
   box-shadow: 4px 4px 0 var(--shadow);
 }
 
+.window:focus {
+  outline: none;
+}
+
+.window:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .titleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
+  background: var(--bevel-light);
+  color: var(--bone);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.titleBar:active {
+  cursor: grabbing;
+}
+
+.window[data-active='true'] .titleBar {
   background: var(--pumpkin);
   color: var(--midnight);
+}
+
+/* The default focus ring (ectoplasm) is too faint on the pumpkin title bar, so use midnight there. */
+.window[data-active='true'] .titleBar :focus-visible {
+  outline-color: var(--midnight);
+}
+
+.window[data-active='false'] .titleBar :focus-visible {
+  outline-color: var(--bone);
 }
 
 .title {
@@ -35,17 +73,49 @@
   font-family: var(--font-display);
   font-size: 1rem;
   letter-spacing: 0.04em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  flex: none;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--bone);
+  background: var(--midnight);
+  border: 2px solid var(--bevel-dark);
 }
 
 .body {
-  min-height: 12rem;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
   padding: var(--space-3);
   background: var(--midnight);
   border: 2px solid var(--bevel-dark);
   margin: var(--space-1);
 }
 
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Taskbar */
 .tray {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -55,31 +125,117 @@
 }
 
 .trayBrand {
+  margin-left: auto;
   font-family: var(--font-display);
   color: var(--pumpkin);
+  white-space: nowrap;
 }
 
-/* Mobile: windows become full-screen sheets, tray stays as a bottom bar. */
+.taskList {
+  display: flex;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.taskItem {
+  min-width: 0;
+}
+
+.taskButton,
+.startButton {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  font: inherit;
+  cursor: pointer;
+  border: 2px solid var(--bevel-light);
+  border-right-color: var(--bevel-dark);
+  border-bottom-color: var(--bevel-dark);
+}
+
+.taskButton {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bone);
+  background: var(--surface);
+}
+
+.taskButton[aria-pressed='true'] {
+  background: var(--midnight);
+  border-color: var(--pumpkin);
+}
+
+.startButton {
+  font-family: var(--font-display);
+  font-weight: bold;
+  color: var(--midnight);
+  background: var(--pumpkin);
+}
+
+.start {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 10;
+  min-width: 12rem;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--surface);
+  border: 2px solid var(--pumpkin);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.menuItem {
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--bone);
+  background: transparent;
+  border: 0;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  color: var(--midnight);
+  background: var(--pumpkin);
+  outline: 3px solid var(--midnight);
+  outline-offset: -5px;
+}
+
+/* Mobile: windows become full-screen sheets (only the active one shows) above a bottom taskbar. */
 @media (max-width: 767px) {
-  .workspace {
-    padding: 0;
-  }
   .window {
-    width: 100%;
-    min-height: 100%;
+    inset: 0 !important;
+    width: auto;
+    max-height: none !important;
     box-shadow: none;
     border-width: 0;
   }
-}
 
-.titleBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
+  .window[data-active='false'] {
+    display: none;
+  }
 
-.close {
-  font: inherit;
-  cursor: pointer;
+  .titleBar {
+    cursor: default;
+  }
+
+  .trayBrand {
+    display: none;
+  }
 }
