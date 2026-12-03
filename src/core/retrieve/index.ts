@@ -28,6 +28,21 @@ export function tokenize(text: string): string[] {
     .filter((t) => t.length > 0);
 }
 
+/**
+ * True when a query term and a document term count as the same word: identical, or both
+ * at least 4 characters long and sharing a prefix of at least max(4, shorter length - 3).
+ * So "photo" and "photosynthetic" match "photosynthesis", but "cat" never matches "category".
+ */
+export function termsMatch(q: string, d: string): boolean {
+  if (q === d) return true;
+  if (q.length < 4 || d.length < 4) return false;
+  const shorter = Math.min(q.length, d.length);
+  const needed = Math.max(4, shorter - 3);
+  let prefix = 0;
+  while (prefix < shorter && q[prefix] === d[prefix]) prefix += 1;
+  return prefix >= needed;
+}
+
 function lookup(map: Record<string, number>, term: string): number {
   return Object.hasOwn(map, term) ? (map[term] ?? 0) : 0;
 }
@@ -72,7 +87,13 @@ export function search(
   query: string,
   topN?: number,
 ): { chunkId: string; score: number }[] {
-  const terms = [...new Set(tokenize(query))];
+  const queryTokens = [...new Set(tokenize(query))];
+  // Expand each query term to the vocabulary terms it matches; each doc term is scored once.
+  const vocabulary = Object.keys(index.docFrequency);
+  const terms = new Set<string>();
+  for (const q of queryTokens) {
+    for (const d of vocabulary) if (termsMatch(q, d)) terms.add(d);
+  }
   const N = index.docCount;
   const results: { chunkId: string; score: number }[] = [];
 
@@ -162,8 +183,8 @@ export function retrieve(
 
 /**
  * Grounding decision: true means call the LlmBackend, false means show the Silent_Reply.
- * False if there are no terms, fewer than half of the distinct terms appear as whole
- * tokens in the retrieved texts, or topScore does not exceed SCORE_THRESHOLD.
+ * False if there are no terms, fewer than half of the distinct terms are matched
+ * (see termsMatch) by a token in the retrieved texts, or topScore does not exceed SCORE_THRESHOLD.
  */
 export function shouldAnswer(
   terms: string[],
@@ -175,8 +196,9 @@ export function shouldAnswer(
   if (!(topScore > SCORE_THRESHOLD)) return false;
   const seen = new Set<string>();
   for (const r of retrieved) for (const tok of tokenize(r.text)) seen.add(tok);
+  const tokens = [...seen];
   let covered = 0;
-  for (const t of distinct) if (seen.has(t)) covered++;
+  for (const t of distinct) if (tokens.some((tok) => termsMatch(t, tok))) covered++;
   return covered * 2 >= distinct.size;
 }
 
@@ -218,11 +240,30 @@ export const WHISPER_PREFIX = "The ghost whispers from your notes:";
 /** Most sentences a whisper answer contains. */
 export const WHISPER_MAX_SENTENCES = 3;
 
+/** Fewest words a fragment needs to be quoted in a whisper answer. */
+const WHISPER_MIN_WORDS = 3;
+
+/** Strips Markdown from one line-sized fragment. Table separator rows become "". */
+function stripMarkdown(fragment: string): string {
+  if (/^[\s|:-]*-[\s|:-]*$/.test(fragment) && fragment.includes("|")) return "";
+  return fragment
+    .replace(/\|/g, " ")
+    .replace(/\*\*|__/g, "")
+    .replace(/^\s*#+\s*/, "")
+    .replace(/^\s*[-*]\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Splits text into clean sentences. Newlines (so list items, headings and table rows)
+ * and sentence punctuation end a sentence. Fragments under WHISPER_MIN_WORDS words are dropped.
+ */
 function splitSentences(text: string): string[] {
   return text
     .split(/(?<=[.!?])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+    .map(stripMarkdown)
+    .filter((s) => s.split(" ").length >= WHISPER_MIN_WORDS);
 }
 
 /**
@@ -242,9 +283,9 @@ export function whisperAnswer(terms: string[], retrieved: RetrievedChunk[]): str
       order += 1;
       if (seen.has(sentence)) continue;
       seen.add(sentence);
-      const present = new Set(tokenize(sentence));
+      const present = [...new Set(tokenize(sentence))];
       let score = 0;
-      for (const term of wanted) if (present.has(term)) score += 1;
+      for (const term of wanted) if (present.some((tok) => termsMatch(term, tok))) score += 1;
       if (score > 0) candidates.push({ sentence, score, order });
     }
   }

@@ -22,10 +22,10 @@ describe('whisperAnswer', () => {
 
   it('returns at most three sentences, in reading order', () => {
     const retrieved = [
-      chunk('a', 'Alpha one. Alpha two. Alpha three. Alpha four. Alpha five.'),
+      chunk('a', 'Alpha is first. Alpha is second. Alpha is third. Alpha is fourth. Alpha is fifth.'),
     ];
     const answer = whisperAnswer(['alpha'], retrieved);
-    expect(answer).toBe('Alpha one. Alpha two. Alpha three.');
+    expect(answer).toBe('Alpha is first. Alpha is second. Alpha is third.');
     expect(answer.split('. ').length).toBeLessThanOrEqual(WHISPER_MAX_SENTENCES);
   });
 
@@ -40,13 +40,19 @@ describe('whisperAnswer', () => {
   });
 
   it('returns fewer than three sentences when fewer match, without inventing text', () => {
-    const answer = whisperAnswer(['mitochondria'], [chunk('a', 'Mitochondria matter. Nothing else.')]);
-    expect(answer).toBe('Mitochondria matter.');
+    const answer = whisperAnswer(
+      ['mitochondria'],
+      [chunk('a', 'Mitochondria matter greatly. Nothing else here.')],
+    );
+    expect(answer).toBe('Mitochondria matter greatly.');
   });
 
-  it('matches whole words only and ignores case', () => {
-    expect(whisperAnswer(['cell'], [chunk('a', 'Cellular biology is broad.')])).toBe('');
+  it('ignores case and matches partial words through termsMatch', () => {
     expect(whisperAnswer(['cell'], [chunk('a', 'The CELL is basic.')])).toContain('The CELL is basic.');
+    expect(whisperAnswer(['photo'], [chunk('a', 'Photosynthesis feeds the plant.')])).toBe(
+      'Photosynthesis feeds the plant.',
+    );
+    expect(whisperAnswer(['cat'], [chunk('a', 'Every category has a name.')])).toBe('');
   });
 
   it('does not repeat a sentence that appears in two chunks', () => {
@@ -56,8 +62,44 @@ describe('whisperAnswer', () => {
   });
 
   it('returns an empty string for no terms, no chunks, or no matching sentence', () => {
-    expect(whisperAnswer([], [chunk('a', 'Anything.')])).toBe('');
+    expect(whisperAnswer([], [chunk('a', 'Anything at all.')])).toBe('');
     expect(whisperAnswer(['x'], [])).toBe('');
     expect(whisperAnswer(['zebra'], [chunk('a', 'Nothing relevant here.')])).toBe('');
+  });
+});
+
+describe('whisperAnswer Markdown cleanup', () => {
+  it('turns a table row into clean text, dropping pipes, separators and the header', () => {
+    const table = [
+      '| Organelle | Function |',
+      '|---|---|',
+      '| **Mitochondria** | Produce energy for the cell |',
+    ].join('\n');
+    const answer = whisperAnswer(['mitochondria', 'energy'], [chunk('a', table)]);
+    expect(answer).toBe('Mitochondria Produce energy for the cell');
+    expect(answer).not.toMatch(/[|*]/);
+  });
+
+  it('strips headings, list markers, bold and underscore emphasis, and collapses spaces', () => {
+    const md = '# Plant   biology notes\n- **Photosynthesis** makes   sugar from light.\n* __Roots__ absorb water slowly.';
+    const answer = whisperAnswer(['photosynthesis', 'roots', 'biology'], [chunk('a', md)]);
+    expect(answer).toBe('Plant biology notes Photosynthesis makes sugar from light. Roots absorb water slowly.');
+  });
+
+  it('treats each line as its own sentence', () => {
+    const answer = whisperAnswer(
+      ['energy'],
+      [chunk('a', 'Cells make energy daily\nThe sky is blue today')],
+    );
+    expect(answer).toBe('Cells make energy daily');
+  });
+
+  it('skips fragments shorter than three words', () => {
+    expect(whisperAnswer(['energy'], [chunk('a', 'Energy matters.\n## Energy')])).toBe('');
+  });
+
+  it('ignores horizontal rules and separator-only rows', () => {
+    const answer = whisperAnswer(['energy'], [chunk('a', '---\n|:--|--:|\nEnergy flows through every cell.')]);
+    expect(answer).toBe('Energy flows through every cell.');
   });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { build, retrieve, shouldAnswer, queryTerms, dedupeCitations, STOPWORDS, SCORE_THRESHOLD, TOP_K, type RetrievedChunk } from '../src/core/retrieve';
+import { build, retrieve, shouldAnswer, queryTerms, dedupeCitations, STOPWORDS, SCORE_THRESHOLD, TOP_K, termsMatch, type RetrievedChunk } from '../src/core/retrieve';
 import type { Chunk } from '../src/core/ingest';
 
 // Small vocabulary so questions frequently match chunks (many hits > TOP_K).
@@ -63,7 +63,7 @@ describe('retrieve properties', () => {
 
 describe('grounding gate properties', () => {
   const termArb = fc.constantFrom('ghost', 'tutor', 'disc', 'memory', 'cache', 'page', 'index', 'query');
-  // Noise includes superstrings of terms to ensure whole-token (not substring) matching.
+  // Noise includes inflections of terms (they count as covered via termsMatch) and unrelated words.
   const noiseArb = fc.constantFrom('ghosts', 'discs', 'xyz', 'foo', 'bar', 'pages', 'indexing', 'zzz');
 
   // Feature: seance-chat, Property 2: Grounding gate matches the documented formula
@@ -87,8 +87,8 @@ describe('grounding gate properties', () => {
           }));
 
           const distinct = [...new Set(terms)];
-          const present = new Set(chunkWords.flat());
-          const covered = distinct.filter((t) => present.has(t)).length;
+          const present = [...new Set(chunkWords.flat())];
+          const covered = distinct.filter((t) => present.some((w) => termsMatch(t, w))).length;
           const expected = !(
             distinct.length === 0 ||
             covered < distinct.length / 2 ||
