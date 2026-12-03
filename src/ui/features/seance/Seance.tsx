@@ -162,6 +162,26 @@ export function Seance({
   const aliveRef = useRef(true);
   const [ghostMood, setGhostMood] = useState<GhostMood>('idle');
   const ghostTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  // True while the reader is at (or near) the bottom, so streaming text keeps the newest line in view.
+  const stickToBottom = useRef(true);
+
+  function onListScroll(): void {
+    const list = listRef.current;
+    if (list) stickToBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight <= 80;
+  }
+
+  // A new turn always scrolls to the newest one; streaming text follows only while the reader is at the bottom.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    stickToBottom.current = true;
+    list.scrollTop = list.scrollHeight;
+  }, [turns.length]);
+  useEffect(() => {
+    const list = listRef.current;
+    if (list && stickToBottom.current) list.scrollTop = list.scrollHeight;
+  }, [pending]);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -391,12 +411,11 @@ export function Seance({
 
   return (
     <div className={styles.root}>
-      <div className={styles.mascot}>
-        <GhostMascot mood={ghostMood} />
-      </div>
+      <div className={styles.stage}>
+        <div className={styles.list}>
       {loading && <p role="status">Opening the séance…</p>}
 
-      <ol className={styles.turns} aria-label="Conversation">
+      <ol className={styles.turns} aria-label="Conversation" ref={listRef} onScroll={onListScroll} tabIndex={0}>
         {turns.map((turn) => (
           <li key={turn.id} className={styles.turn}>
             <p className={styles.question}>{turn.question}</p>
@@ -453,6 +472,12 @@ export function Seance({
           </li>
         )}
       </ol>
+        </div>
+        <div className={styles.mascot}>
+          <GhostMascot mood={ghostMood} />
+        </div>
+      </div>
+      <div className={styles.dock}>
 
       {error && (
         <p role="alert" className={styles.error}>
@@ -509,6 +534,7 @@ export function Seance({
           )}
         </div>
       </form>
+      </div>
     </div>
   );
 }

@@ -8,6 +8,8 @@
   --blood: #e5484d;
 
   --surface: #1c1730;
+  /* Soft purple glow behind the Séance ghost. Decorative only: it never carries text. */
+  --spectral-purple: #9b6dff;
   /* Desktop wallpaper: a dark purple glow fading to midnight. Bone text on the lightest stop is above 10:1. */
   --wallpaper-glow: #3a1d63;
   --wallpaper-mid: #1d1033;

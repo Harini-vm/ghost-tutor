@@ -14,6 +14,8 @@ interface WindowProps {
   z: number;
   active: boolean;
   children?: ReactNode;
+  /** The body does not scroll; the content manages its own scrolling (used by the Séance). */
+  fill?: boolean;
   onClose: () => void;
   /** Brings the window to the front. */
   onFocus: () => void;
@@ -31,7 +33,24 @@ function clamp(x: number, y: number): { x: number; y: number } {
   return { x: Math.min(Math.max(0, x), maxX), y: Math.min(Math.max(0, y), maxY) };
 }
 
-export function Window({ id, title, width, height, x, y, z, active, children, onClose, onFocus, onMove }: WindowProps) {
+/** A window never reaches closer than this to the taskbar. */
+const TASKBAR_GAP = 24;
+
+export function Window({
+  id,
+  title,
+  width,
+  height,
+  x,
+  y,
+  z,
+  active,
+  children,
+  fill = false,
+  onClose,
+  onFocus,
+  onMove,
+}: WindowProps) {
   const titleId = `${id}-title`;
   const hintId = `${id}-move-hint`;
   const drag = useRef<{ pointerX: number; pointerY: number; x: number; y: number } | null>(null);
@@ -80,8 +99,8 @@ export function Window({ id, title, width, height, x, y, z, active, children, on
         top: y,
         zIndex: z,
         width: `min(${width}px, calc(100% - 1rem))`,
-        minHeight: `min(${height}px, calc(100% - ${y}px))`,
-        maxHeight: `calc(100% - ${y}px)`,
+        minHeight: `min(${height}px, calc(100% - ${y}px - ${TASKBAR_GAP}px))`,
+        maxHeight: `calc(100% - ${y}px - ${TASKBAR_GAP}px)`,
       }}
       data-active={active}
       aria-labelledby={titleId}
@@ -106,7 +125,7 @@ export function Window({ id, title, width, height, x, y, z, active, children, on
           <span aria-hidden="true">×</span>
         </button>
       </header>
-      <div className={styles.body}>{children}</div>
+      <div className={fill ? styles.bodyFill : styles.body}>{children}</div>
     </section>
   );
 }

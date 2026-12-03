@@ -247,6 +247,7 @@ export function App() {
               title={w.title}
               width={w.width}
               height={w.height}
+              fill={w.id.startsWith(SEANCE_PREFIX)}
               x={w.x}
               y={w.y}
               z={w.z}

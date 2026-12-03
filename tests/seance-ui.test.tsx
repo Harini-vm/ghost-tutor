@@ -346,3 +346,41 @@ describe('Seance ghost mood', () => {
     expect(mood()).toBe('idle');
   });
 });
+
+describe('Seance window layout', () => {
+  async function openWithoutGpu() {
+    delete (navigator as { gpu?: unknown }).gpu;
+    await act(async () => {
+      root.render(<Seance discId="d1" stores={makeStores()} isModelCached={async () => false} />);
+    });
+    await flush();
+  }
+
+  it('keeps the conversation as the only scrolling area, with the question box, Ask button and note in a separate dock', async () => {
+    await openWithoutGpu();
+    const list = container.querySelector('ol[aria-label="Conversation"]') as HTMLElement;
+    const dock = container.querySelector('input')!.closest('form')!.parentElement as HTMLElement;
+    expect(list).not.toBeNull();
+    expect(dock.contains(list)).toBe(false);
+    expect(dock.querySelector('input')).not.toBeNull();
+    expect([...dock.querySelectorAll('button')].some((b) => b.textContent === 'Ask')).toBe(true);
+    // The scrolling list can be reached and scrolled with the keyboard.
+    expect(list.tabIndex).toBe(0);
+  });
+
+  it('scrolls the conversation to the newest turn after each answer', async () => {
+    const proto = HTMLElement.prototype;
+    const original = Object.getOwnPropertyDescriptor(proto, 'scrollHeight');
+    Object.defineProperty(proto, 'scrollHeight', { configurable: true, get: () => 1234 });
+    try {
+      await openWithoutGpu();
+      const list = container.querySelector('ol[aria-label="Conversation"]') as HTMLElement;
+      list.scrollTop = 0;
+      await ask('mitochondria energy');
+      expect(list.scrollTop).toBe(1234);
+    } finally {
+      if (original) Object.defineProperty(proto, 'scrollHeight', original);
+      else delete (proto as { scrollHeight?: unknown }).scrollHeight;
+    }
+  });
+});

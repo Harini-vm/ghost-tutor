@@ -102,6 +102,14 @@
   margin: var(--space-1);
 }
 
+/* Body for windows whose content scrolls itself, so pinned controls stay in view. */
+.bodyFill {
+  composes: body;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .visuallyHidden {
   position: absolute;
   width: 1px;
