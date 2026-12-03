@@ -47,6 +47,7 @@ export default function QuizScreen(props: QuizScreenProps): ReactElement {
   const uid = useId();
   const stemRef = useRef<HTMLHeadingElement>(null);
   const endRef = useRef<HTMLHeadingElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   const loadingRef = useRef<HTMLHeadingElement>(null);
   const questionIndex = state.phase === 'question' ? state.index : -1;
   const answeredNow = state.phase === 'question' && state.answered !== undefined;
@@ -80,6 +81,14 @@ export default function QuizScreen(props: QuizScreenProps): ReactElement {
   useEffect(() => {
     if (questionIndex >= 0) stemRef.current?.focus();
   }, [questionIndex]);
+
+  // After an answer, move focus to Next / See score so it is reachable on short screens and Enter advances.
+  useEffect(() => {
+    const el = nextRef.current;
+    if (!answeredNow || el === null) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView?.({ block: 'nearest' });
+  }, [answeredNow, questionIndex]);
 
   // Give the loading screen a focus target so keyboard users are not left on <body>.
   const loadingShown = state.phase === 'loading';
@@ -282,7 +291,7 @@ export default function QuizScreen(props: QuizScreenProps): ReactElement {
         </div>
         {answered !== undefined && (
           <div className={styles.row}>
-            <button type="button" className={styles.button} onClick={session.next}>
+            <button ref={nextRef} type="button" className={styles.button} onClick={session.next}>
               {isLast ? 'See score' : 'Next'}
             </button>
             {closeButton}

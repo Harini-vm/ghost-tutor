@@ -181,6 +181,22 @@ describe('QuizScreen feedback and focus', () => {
     expect(live()).toContain(SENTENCE_1);
   });
 
+  it('focuses Next and scrolls it into view after answering', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    await open([q1, q2]);
+    await press('2');
+    expect(document.activeElement).toBe(button('Next'));
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(live()).toContain('Correct');
+  });
+
+  it('focuses See score after answering the last question', async () => {
+    await open([q1]);
+    await press('2');
+    expect(document.activeElement).toBe(button('See score'));
+  });
+
   it('moves focus to the prompt when Next is pressed', async () => {
     await open([q1, q2]);
     await press('2');
