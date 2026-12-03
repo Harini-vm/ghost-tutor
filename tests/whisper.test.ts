@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WHISPER_MAX_SENTENCES, whisperAnswer } from '../src/core/retrieve';
+import { WHISPER_MAX_SENTENCES, cleanMarkdownText, whisperAnswer } from '../src/core/retrieve';
 import type { RetrievedChunk } from '../src/core/retrieve';
 
 function chunk(chunkId: string, text: string): RetrievedChunk {
@@ -138,5 +138,29 @@ describe('whisperAnswer Markdown cleanup', () => {
   it('ignores horizontal rules and separator-only rows', () => {
     const answer = whisperAnswer(['energy'], [chunk('a', '---\n|:--|--:|\nEnergy flows through every cell.')]);
     expect(answer).toBe('Energy flows through every cell.');
+  });
+});
+
+describe('cleanMarkdownText (shared by whisper answers and the LLM prompt)', () => {
+  it('turns table rows into "a — b." lines and drops separator rows and the blank lines', () => {
+    const table = '| Organelle | Function |\n|---|---|\n\n| **Mitochondria** | Release usable energy |';
+    expect(cleanMarkdownText(table)).toBe('Organelle — Function.\nMitochondria — Release usable energy.');
+  });
+
+  it('removes heading marks, list markers and bold or underscore marks, one line per line', () => {
+    expect(cleanMarkdownText('# Title\n- **Bold** item\n* __under__ item\nPlain   line')).toBe(
+      'Title\nBold item\nunder item\nPlain line',
+    );
+  });
+
+  it('leaves plain text alone and copes with Windows line endings and empty input', () => {
+    expect(cleanMarkdownText('One.\r\nTwo.')).toBe('One.\nTwo.');
+    expect(cleanMarkdownText('')).toBe('');
+    expect(cleanMarkdownText('---\n|:--|--:|')).toBe('');
+  });
+
+  it('matches what whisper mode shows for the same notes', () => {
+    const notes = '| **Nucleus** | Stores the DNA of the cell |';
+    expect(whisperAnswer(['nucleus'], [chunk('a', notes)])).toBe(cleanMarkdownText(notes));
   });
 });

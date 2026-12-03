@@ -10,8 +10,9 @@
 /* Séance ghost, about 120px. */
 .mascot {
   position: relative;
-  width: 120px;
-  height: 120px;
+  /* The parent sets --mascot-size to shrink the ghost (for example on phones). */
+  width: var(--mascot-size, 120px);
+  height: var(--mascot-size, 120px);
 }
 
 .host {

@@ -8,6 +8,7 @@ import {
   GPU_OUT_OF_MEMORY,
   SILENT_REPLY,
   appendToken,
+  sanitizeAnswer,
   buildPrompt,
   clearLightMode,
   createWebLlmBackend,
@@ -360,7 +361,8 @@ export function Seance({
       await llm.generate(buildPrompt(asked, retrieved), {
         signal: controller.signal,
         onToken: (token) => {
-          answer = appendToken(answer, token);
+          // Strip any Markdown marks the model still writes, after each token (a mark can span two tokens).
+          answer = sanitizeAnswer(appendToken(answer, token));
           if (aliveRef.current) {
             setThinking(false);
             setPending({ question: asked, answer });

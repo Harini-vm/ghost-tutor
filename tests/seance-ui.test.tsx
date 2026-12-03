@@ -384,3 +384,56 @@ describe('Seance window layout', () => {
     }
   });
 });
+
+describe('Seance streamed answers', () => {
+  it('shows and saves LLM text with Markdown marks stripped, even when a mark is split across tokens', async () => {
+    (navigator as { gpu?: unknown }).gpu = {};
+    const stores = makeStores();
+    const tokens = ['**Mito', 'chondria** | makes', ' *', '*energy**', '.'];
+    const backend = {
+      init: vi.fn(async () => undefined),
+      generate: vi.fn(async (_prompt: unknown, options: GenerateOptions) => {
+        for (const token of tokens) options.onToken(token);
+      }),
+    } as unknown as LlmBackend;
+    await act(async () => {
+      root.render(<Seance discId="d1" backend={backend} stores={stores} isModelCached={async () => true} />);
+    });
+    await flush();
+    await ask('mitochondria energy');
+
+    expect(container.textContent).toContain('Mitochondria makes energy.');
+    expect(container.textContent).not.toContain('**');
+    expect(container.textContent).not.toContain('|');
+    expect(stores.saveTurn.mock.calls[0]?.[0]).toMatchObject({ answer: 'Mitochondria makes energy.' });
+  });
+
+  it('sends the model a plain-text prompt even when the notes are a Markdown table', async () => {
+    (navigator as { gpu?: unknown }).gpu = {};
+    const tableChunk: Chunk = {
+      id: 't1',
+      discId: 'd1',
+      fileName: 'bio.md',
+      pageNumber: 1,
+      startOffset: 0,
+      text: '| Organelle | Function |\n| --- | --- |\n| **Mitochondria** | Release usable energy |',
+    };
+    const stores = {
+      loadDisc: vi.fn(async () => ({ index: build('d1', [tableChunk]), chunks: [tableChunk] })),
+      loadHistory: vi.fn(async () => []),
+      saveTurn: vi.fn(async () => undefined),
+    };
+    const generate = vi.fn<(prompt: unknown) => Promise<void>>(async () => undefined);
+    const backend = { init: vi.fn(async () => undefined), generate } as unknown as LlmBackend;
+    await act(async () => {
+      root.render(<Seance discId="d1" backend={backend} stores={stores} isModelCached={async () => true} />);
+    });
+    await flush();
+    await ask('what do mitochondria do');
+
+    const prompt = generate.mock.calls[0]?.[0] as unknown as { system: string; user: string };
+    expect(prompt.user).toContain('Mitochondria — Release usable energy.');
+    expect(prompt.user).not.toMatch(/[|*]/);
+    expect(prompt.system).toContain('Answer in 1-3 short plain sentences. No Markdown, no tables, no bullet points.');
+  });
+});

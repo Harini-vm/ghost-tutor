@@ -315,3 +315,17 @@ export function whisperAnswer(terms: string[], retrieved: RetrievedChunk[]): str
   if (picked.length === 0) return "";
   return picked.map((c) => c.sentence).join(" ");
 }
+
+/**
+ * Plain-text version of Markdown notes, using the same rules as whisper answers: table rows become
+ * "cell — cell — cell." lines, separator rows and blank lines are dropped, and `|`, `**`, `__`, leading `#`
+ * and list markers are removed, and horizontal rules are dropped. Every other line keeps its own line.
+ */
+export function cleanMarkdownText(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*(?:[-*_]\s*){3,}$/.test(line)) // horizontal rules: "---", "***", "* * *"
+    .map(stripMarkdown)
+    .filter((line) => line.length > 0)
+    .join("\n");
+}

@@ -1,5 +1,6 @@
 ﻿import type { WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import { loadChunk } from "../chunks";
+import { cleanMarkdownText } from "../retrieve";
 
 /** Fixed reply when the notes do not cover the question. */
 export const SILENT_REPLY = "The spirits are silent — your notes don't cover this.";
@@ -96,6 +97,7 @@ export interface PromptChunk {
 const GROUNDING_INSTRUCTION =
   "You are a study tutor. Answer the question using only the provided Chunks of the student's notes. " +
   "Do not use outside knowledge. " +
+  "Answer in 1-3 short plain sentences. No Markdown, no tables, no bullet points. " +
   `If the Chunks do not contain the answer, reply with exactly: "${SILENT_REPLY}"`;
 
 function labelChunk(chunk: PromptChunk, position: number): string {
@@ -103,7 +105,8 @@ function labelChunk(chunk: PromptChunk, position: number): string {
   if (chunk.fileName !== undefined) parts.push(`file: ${chunk.fileName}`);
   if (chunk.pageNumber !== undefined) parts.push(`page: ${chunk.pageNumber}`);
   const label = parts.length > 0 ? `Chunk ${position} (${parts.join(", ")})` : `Chunk ${position}`;
-  return `[${label}]\n${chunk.text}`;
+  // The notes may be Markdown; the model copies what it sees, so give it plain text (same cleanup as whisper mode).
+  return `[${label}]\n${cleanMarkdownText(chunk.text)}`;
 }
 
 /** Builds the system (grounding) and user (chunks + question) messages (2.1, 2.2, 2.5). */
@@ -115,6 +118,23 @@ export function buildPrompt(question: string, chunks: PromptChunk[]): Prompt {
   };
 }
 
+/**
+ * Removes the Markdown marks the model sometimes writes anyway: `**`, `__` and table pipes. Run it on the whole
+ * answer after each token, because a mark can be split across tokens ("*" then "*Mito"). Pipes become spaces,
+ * runs of spaces collapse, leading whitespace goes, and newlines are kept. It repeats until nothing changes,
+ * because removing one mark can join two others ("_**_" becomes "__"), so it is idempotent.
+ */
+export function sanitizeAnswer(answer: string): string {
+  let text = answer;
+  for (let previous = ""; previous !== text; ) {
+    previous = text;
+    text = text.replace(/\*\*|__/g, "");
+  }
+  return text
+    .replace(/\|/g, " ")
+    .replace(/[ \t]{2,}/g, " ")
+    .trimStart();
+}
 /** Appends one streamed token to the displayed answer (6.1). */
 export function appendToken(answer: string, token: string): string {
   return answer + token;
