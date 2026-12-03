@@ -117,6 +117,49 @@
         "chatSessionId": "sess_7cf0baf5-3859-408a-becd-0e5e4f9eb711",
         "timestamp": 1796323592182
       }
+    ],
+    "4.1 Create `src/core/quiz/prompt.ts` and `src/core/quiz/schema.ts`": [
+      {
+        "executionId": "8952139b-a3fd-4347-9b57-a138c67b64d4",
+        "chatSessionId": "sess_334c20c1-887a-4104-b590-35052226e8c2",
+        "timestamp": 1796324673401
+      },
+      {
+        "executionId": "8952139b-a3fd-4347-9b57-a138c67b64d4",
+        "chatSessionId": "sess_334c20c1-887a-4104-b590-35052226e8c2",
+        "timestamp": 1796324776229
+      }
+    ],
+    "4.2 Create `src/core/quiz/ghost.ts`": [
+      {
+        "executionId": "8952139b-a3fd-4347-9b57-a138c67b64d4",
+        "chatSessionId": "sess_334c20c1-887a-4104-b590-35052226e8c2",
+        "timestamp": 1796324776751
+      },
+      {
+        "executionId": "8952139b-a3fd-4347-9b57-a138c67b64d4",
+        "chatSessionId": "sess_334c20c1-887a-4104-b590-35052226e8c2",
+        "timestamp": 1796324880159
+      }
+    ],
+    "4.3 Write unit tests in `tests/quiz-prompt.test.ts`, `tests/quiz-schema.test.ts` and `tests/quiz-ghost.test.ts`": [
+      {
+        "executionId": "8952139b-a3fd-4347-9b57-a138c67b64d4",
+        "chatSessionId": "sess_334c20c1-887a-4104-b590-35052226e8c2",
+        "timestamp": 1796324880764
+      },
+      {
+        "executionId": "8952139b-a3fd-4347-9b57-a138c67b64d4",
+        "chatSessionId": "sess_334c20c1-887a-4104-b590-35052226e8c2",
+        "timestamp": 1796325051137
+      }
+    ],
+    "4. Ghost prompt, schema and question acceptance": [
+      {
+        "executionId": "8952139b-a3fd-4347-9b57-a138c67b64d4",
+        "chatSessionId": "sess_334c20c1-887a-4104-b590-35052226e8c2",
+        "timestamp": 1796325051232
+      }
     ]
   }
 }

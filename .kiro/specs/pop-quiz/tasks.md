@@ -71,18 +71,18 @@ The plan has 10 required top-level tasks. Unit tests and the fixture, timing and
     - **Property 16: Retry gives different questions on the demo disc**
     - **Validates: Requirements 2.7, 3.9, 7.5**
 
-- [ ] 4. Ghost prompt, schema and question acceptance
-  - [ ] 4.1 Create `src/core/quiz/prompt.ts` and `src/core/quiz/schema.ts`
+- [x] 4. Ghost prompt, schema and question acceptance
+  - [x] 4.1 Create `src/core/quiz/prompt.ts` and `src/core/quiz/schema.ts`
     - `buildQuizPrompt` with `MAX_CATALOG_SENTENCES = 40`, even sampling, id-based JSON instructions and no text from outside the catalog.
     - `RawQuestionSchema`, `QuizResponseSchema` and `extractAndValidate` (never throws; reuses `sanitizeAnswer` from `src/core/llm`).
     - _Requirements: 4.1, 4.2, 4.3, 4.9_
 
-  - [ ] 4.2 Create `src/core/quiz/ghost.ts`
+  - [x] 4.2 Create `src/core/quiz/ghost.ts`
     - `acceptQuestion` with the seven rules in the design, normalising choices with `displayChoice` and taking sentence, citation and section from the catalog entry.
     - `generateGhostQuiz` with `GHOST_TIMEOUT_SECONDS = 60`, an `AbortController` tied to the timer and the caller's signal, `onProgress` after each token, and resolving to `[]` on invalid output, error, timeout or abort.
     - _Requirements: 4.1, 4.2, 4.4, 4.5, 4.6, 4.7_
 
-  - [ ] 4.3 Write unit tests in `tests/quiz-prompt.test.ts`, `tests/quiz-schema.test.ts` and `tests/quiz-ghost.test.ts`
+  - [x] 4.3 Write unit tests in `tests/quiz-prompt.test.ts`, `tests/quiz-schema.test.ts` and `tests/quiz-ghost.test.ts`
     - `buildQuizPrompt`: ids, headings, ineligible sentences omitted, instructions present.
     - `extractAndValidate`: fenced JSON, JSON with leading prose, garbage.
     - `acceptQuestion`: one accept case and one reject case per rule, wrong `correctIndex`, multi-word key adjacent versus separated, related-sentence distractor.
