@@ -1,2 +1,15 @@
-// Placeholder: not implemented yet.
-export {};
+export { answerKey, QUIZ_SIZE } from "./types";
+export type { Choice, GeneratorResult, Question, QuizMode } from "./types";
+export { buildSentenceCatalog, appearsInRelatedSentence } from "./catalog";
+export type { CatalogEntry, SectionInfo, SentenceCatalog } from "./catalog";
+export { createRng, shuffle, rankKeyTerms, blankTerm, generateWhisperQuiz } from "./whisper";
+export type { KeyTerm, WhisperOptions } from "./whisper";
+export { buildQuizPrompt } from "./prompt";
+export { extractAndValidate, QuizResponseSchema, RawQuestionSchema } from "./schema";
+export type { ExtractResult, RawQuestion } from "./schema";
+export { acceptQuestion, generateGhostQuiz, GHOST_TIMEOUT_SECONDS } from "./ghost";
+export type { GhostProgress } from "./ghost";
+export { findTermOffsets } from "./terms";
+export type { TermSpan } from "./terms";
+export { generateQuiz, scoreMessage } from "./generator";
+export type { GenerateQuizOptions, ScoreMessage } from "./generator";

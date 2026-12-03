@@ -2,16 +2,18 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { ChatTurn } from '../chat';
 import type { Disc } from '../disc';
 import type { Chunk } from '../ingest';
+import type { QuizResult } from '../quiz/store';
 import type { BM25Index } from '../retrieve';
 
 export const DB_NAME = 'ghost-tutor';
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 export interface GhostTutorDB extends DBSchema {
   discs: { key: string; value: Disc };
   chunks: { key: string; value: Chunk; indexes: { discId: string } };
   indexes: { key: string; value: BM25Index };
   chatHistory: { key: string; value: ChatTurn; indexes: { discId: string } };
+  quizResults: { key: string; value: QuizResult; indexes: { discId: string } };
 }
 
 let dbPromise: Promise<IDBPDatabase<GhostTutorDB>> | undefined;
@@ -30,7 +32,7 @@ export function getDb(): Promise<IDBPDatabase<GhostTutorDB>> {
       dbPromise = undefined;
     },
     upgrade(db, oldVersion) {
-      // Fresh install (0 -> 2): create the version 1 stores first.
+      // Fresh install (0 -> 3): create the version 1 stores first.
       if (oldVersion < 1) {
         db.createObjectStore('discs', { keyPath: 'id' });
         const chunks = db.createObjectStore('chunks', { keyPath: 'id' });
@@ -41,6 +43,11 @@ export function getDb(): Promise<IDBPDatabase<GhostTutorDB>> {
       if (oldVersion < 2 && !db.objectStoreNames.contains('chatHistory')) {
         const history = db.createObjectStore('chatHistory', { keyPath: 'id' });
         history.createIndex('discId', 'discId');
+      }
+      // 0/1/2 -> 3: add quizResults only if missing; existing stores are untouched.
+      if (oldVersion < 3 && !db.objectStoreNames.contains('quizResults')) {
+        const results = db.createObjectStore('quizResults', { keyPath: 'id' });
+        results.createIndex('discId', 'discId');
       }
     },
   }).catch((err: unknown) => {

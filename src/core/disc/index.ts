@@ -40,20 +40,24 @@ export async function createDisc(name: string, subject: string): Promise<Disc> {
 }
 
 /**
- * Deletes a Disc with its chunks, BM25 index and chat history in one transaction,
+ * Deletes a Disc with its chunks, BM25 index, chat history and quiz results in one transaction,
  * so a failure leaves everything in place. Deleting a missing disc is a no-op.
  */
 export async function deleteDisc(discId: string): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction(['discs', 'chunks', 'indexes', 'chatHistory'], 'readwrite');
+  const tx = db.transaction(['discs', 'chunks', 'indexes', 'chatHistory', 'quizResults'],
+    'readwrite',
+  );
   try {
     const chunkIds = await tx.objectStore('chunks').index('discId').getAllKeys(discId);
     const turnIds = await tx.objectStore('chatHistory').index('discId').getAllKeys(discId);
+    const resultIds = await tx.objectStore('quizResults').index('discId').getAllKeys(discId);
     await Promise.all([
       tx.objectStore('discs').delete(discId),
       tx.objectStore('indexes').delete(discId),
       ...chunkIds.map((id) => tx.objectStore('chunks').delete(id)),
       ...turnIds.map((id) => tx.objectStore('chatHistory').delete(id)),
+      ...resultIds.map((id) => tx.objectStore('quizResults').delete(id)),
     ]);
     await tx.done;
   } catch (err) {

@@ -100,19 +100,19 @@ The plan has 10 required top-level tasks. Unit tests and the fixture, timing and
     - Also run Properties 4, 7 and 8 against `acceptQuestion` output.
     - **Validates: Requirements 3.6, 3.7, 3.11, 4.4**
 
-- [ ] 5. Quiz generator orchestration and scoring
-  - [ ] 5.1 Create `src/core/quiz/generator.ts` and `src/core/quiz/index.ts`
+- [x] 5. Quiz generator orchestration and scoring
+  - [x] 5.1 Create `src/core/quiz/generator.ts` and `src/core/quiz/index.ts`
     - `generateQuiz`: build the catalog once, return an empty result when chunks or index are missing, whisper mode via `generateWhisperQuiz`, ghost mode via `generateGhostQuiz` with a whisper fill for the shortfall (`excludeSentenceIds`, `count`). The result `mode` is `'ghost'` only if at least one ghost Question was accepted.
     - `scoreMessage` with the four ratio bands.
     - `index.ts` re-exports the public API.
     - _Requirements: 2.3, 2.4, 3.1, 4.5, 4.6, 4.7, 4.8, 5.1, 5.2, 5.3, 5.6, 7.2, 7.3, 11.1_
 
-  - [ ] 5.2 Write unit tests in `tests/quiz-generator.test.ts` and `tests/quiz-score.test.ts`
+  - [x] 5.2 Write unit tests in `tests/quiz-generator.test.ts` and `tests/quiz-score.test.ts`
     - Ghost mode with 2 valid ghost Questions and a whisper fill of 3 with no duplicate source sentences, `mode` reporting, whisper mode without I/O, empty disc, tiny disc returning fewer than 5.
     - `scoreMessage` boundaries `(5,5)`, `(4,5)`, `(3,5)`, `(2,5)`.
     - _Requirements: 2.4, 4.5, 5.2, 5.3, 7.2, 12.1_
 
-  - [ ] 5.3 Write the timing test in `tests/quiz-whisper-timing.test.ts`
+  - [x] 5.3 Write the timing test in `tests/quiz-whisper-timing.test.ts`
     - Run the biology fixture through the real pipeline, call `buildSentenceCatalog` and `generateWhisperQuiz` on the main thread, repeat a few times, and assert the median and max are under 200 ms.
     - _Requirements: 2.5_
 
@@ -128,17 +128,17 @@ The plan has 10 required top-level tasks. Unit tests and the fixture, timing and
     - **Property 21: Score bounds**
     - **Validates: Requirements 7.2, 7.3, 7.4**
 
-- [ ] 6. Persistence: DB v3, quiz store and disc deletion
-  - [ ] 6.1 Create `src/core/quiz/store.ts` and bump `src/core/db/index.ts` to `DB_VERSION = 3`
+- [x] 6. Persistence: DB v3, quiz store and disc deletion
+  - [x] 6.1 Create `src/core/quiz/store.ts` and bump `src/core/db/index.ts` to `DB_VERSION = 3`
     - `store.ts`: `QuizResult`, `QuizResultSchema`, `saveQuizResult`, `listQuizResults` (validates each record with zod and drops invalid ones, newest first), `summarizeResults` (pure).
     - `db`: add the `quizResults` store type and an `oldVersion < 3` upgrade branch that creates it with key path `id` and a `discId` index only if missing. The other stores stay untouched.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.9, 8.11_
 
-  - [ ] 6.2 Extend `deleteDisc` in `src/core/disc/index.ts`
+  - [x] 6.2 Extend `deleteDisc` in `src/core/disc/index.ts`
     - Add `quizResults` to the existing transaction and delete that Disc's records by the `discId` index, inside the existing try/abort block.
     - _Requirements: 9.1, 9.2, 9.3_
 
-  - [ ] 6.3 Write unit tests in `tests/quiz-store.test.ts`, `tests/quiz-db-upgrade.test.ts` and the existing delete-disc test file
+  - [x] 6.3 Write unit tests in `tests/quiz-store.test.ts`, `tests/quiz-db-upgrade.test.ts` and the existing delete-disc test file
     - Store: save-then-list, invalid records ignored, `summarizeResults` on a fixed list.
     - Upgrade: open a version 2 database with rows in `discs`, `chunks`, `indexes` and `chatHistory`, reopen at version 3, assert `quizResults` and its `discId` index exist and the old rows are unchanged. A fresh install creates all five stores.
     - `deleteDisc`: the deleted disc's results are removed, other discs' results remain, and a forced failure leaves everything in place.
@@ -154,12 +154,12 @@ The plan has 10 required top-level tasks. Unit tests and the fixture, timing and
     - **Property 25: DB upgrade preserves existing data**
     - **Validates: Requirements 8.1, 8.2, 8.3, 8.4, 9.1, 9.3, 9.4**
 
-- [ ] 7. Quiz screen
-  - [ ] 7.1 Create `src/ui/features/quiz/use-quiz-session.ts`
+- [x] 7. Quiz screen
+  - [x] 7.1 Create `src/ui/features/quiz/use-quiz-session.ts`
     - State machine with phases `loading`, `empty`, `tooFewNotes`, `loadError`, `question` and `end`. It calls `generateQuiz` with a seed and the current mode, owns an `AbortController` for Stop, exposes elapsed seconds and characters received, tracks the score, and calls `saveQuizResult` only on entering `end`. Retry uses a new random seed.
     - _Requirements: 1.5, 1.6, 4.6, 4.7, 5.1, 5.2, 5.3, 5.5, 6.7, 7.4, 7.5, 8.5_
 
-  - [ ] 7.2 Create `QuizScreen.tsx`, `quiz.module.css` and `index.ts` in `src/ui/features/quiz/`
+  - [x] 7.2 Create `QuizScreen.tsx`, `quiz.module.css` and `index.ts` in `src/ui/features/quiz/`
     - Default-export `QuizScreen` with the props in the design. `index.ts` exports `QuizScreenLazy` through `safeLazy`.
     - Render: the loading copy with Stop and "N / 60 s · N chars", the status line ("Whisper mode" or "Full ghost"), the empty, too-few-notes and load-error messages, the "From:" line and the "Fill in the blank:" instruction, the radio group labelled by instruction and stem, the Citation_Chip, "Question N of M" and the "material for N questions" line.
     - Feedback: "Correct" or "Wrong" as text in an `aria-live="polite"` region, the Source_Sentence with the answer emphasised using `findTermOffsets`, the correct Choice for a wrong answer, and Next or See score controls.
@@ -167,7 +167,7 @@ The plan has 10 required top-level tasks. Unit tests and the fixture, timing and
     - End screen: `S/N — message` heading focused on mount, best score and attempts from `summarizeResults`, Retry and Close, and the save-failure message.
     - _Requirements: 1.5, 4.6, 4.8, 5.1, 5.2, 5.3, 5.5, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 7.1, 7.2, 7.5, 7.6, 7.7, 8.7, 8.8, 10.1, 10.3, 10.4, 10.10, 11.5_
 
-  - [ ] 7.3 Write UI tests in `tests/quiz-ui.test.tsx`
+  - [x] 7.3 Write UI tests in `tests/quiz-ui.test.tsx`
     - Follow the patterns in `seance-ui.test.tsx`. Cover number-key selection, one answer per question, "From:" present and absent, "Fill in the blank:" instruction, Next focus, End_Screen heading focus, Escape closing without a save call, the save-failure message, and the radiogroup labelling and live-region text.
     - _Requirements: 6.3, 6.6, 6.7, 6.8, 7.7, 8.8, 10.1, 10.3, 10.4, 12.1_
 

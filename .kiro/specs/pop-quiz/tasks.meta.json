@@ -160,6 +160,135 @@
         "chatSessionId": "sess_334c20c1-887a-4104-b590-35052226e8c2",
         "timestamp": 1796325051232
       }
+    ],
+    "5.1 Create `src/core/quiz/generator.ts` and `src/core/quiz/index.ts`": [
+      {
+        "executionId": "1cb40697-8a25-438d-ba87-4f68f1f0d43d",
+        "chatSessionId": "sess_f0857d34-d0d0-4498-8aa0-a45d6d620e84",
+        "timestamp": 1796325368590
+      },
+      {
+        "executionId": "1cb40697-8a25-438d-ba87-4f68f1f0d43d",
+        "chatSessionId": "sess_f0857d34-d0d0-4498-8aa0-a45d6d620e84",
+        "timestamp": 1796325458814
+      }
+    ],
+    "5.2 Write unit tests in `tests/quiz-generator.test.ts` and `tests/quiz-score.test.ts`": [
+      {
+        "executionId": "1cb40697-8a25-438d-ba87-4f68f1f0d43d",
+        "chatSessionId": "sess_f0857d34-d0d0-4498-8aa0-a45d6d620e84",
+        "timestamp": 1796325459651
+      },
+      {
+        "executionId": "1cb40697-8a25-438d-ba87-4f68f1f0d43d",
+        "chatSessionId": "sess_f0857d34-d0d0-4498-8aa0-a45d6d620e84",
+        "timestamp": 1796325508053
+      }
+    ],
+    "5.3 Write the timing test in `tests/quiz-whisper-timing.test.ts`": [
+      {
+        "executionId": "1cb40697-8a25-438d-ba87-4f68f1f0d43d",
+        "chatSessionId": "sess_f0857d34-d0d0-4498-8aa0-a45d6d620e84",
+        "timestamp": 1796325460124
+      },
+      {
+        "executionId": "1cb40697-8a25-438d-ba87-4f68f1f0d43d",
+        "chatSessionId": "sess_f0857d34-d0d0-4498-8aa0-a45d6d620e84",
+        "timestamp": 1796325508609
+      }
+    ],
+    "5. Quiz generator orchestration and scoring": [
+      {
+        "executionId": "1cb40697-8a25-438d-ba87-4f68f1f0d43d",
+        "chatSessionId": "sess_f0857d34-d0d0-4498-8aa0-a45d6d620e84",
+        "timestamp": 1796325508659
+      }
+    ],
+    "6.1 Create `src/core/quiz/store.ts` and bump `src/core/db/index.ts` to `DB_VERSION = 3`": [
+      {
+        "executionId": "3ed0fc92-66e3-4d53-901e-99424f7401fd",
+        "chatSessionId": "sess_23efc93f-682d-4c63-8020-a678e0d462bf",
+        "timestamp": 1796325523048
+      },
+      {
+        "executionId": "3ed0fc92-66e3-4d53-901e-99424f7401fd",
+        "chatSessionId": "sess_23efc93f-682d-4c63-8020-a678e0d462bf",
+        "timestamp": 1796325712134
+      }
+    ],
+    "6.2 Extend `deleteDisc` in `src/core/disc/index.ts`": [
+      {
+        "executionId": "3ed0fc92-66e3-4d53-901e-99424f7401fd",
+        "chatSessionId": "sess_23efc93f-682d-4c63-8020-a678e0d462bf",
+        "timestamp": 1796325712670
+      },
+      {
+        "executionId": "3ed0fc92-66e3-4d53-901e-99424f7401fd",
+        "chatSessionId": "sess_23efc93f-682d-4c63-8020-a678e0d462bf",
+        "timestamp": 1796325843276
+      }
+    ],
+    "6.3 Write unit tests in `tests/quiz-store.test.ts`, `tests/quiz-db-upgrade.test.ts` and the existing delete-disc test file": [
+      {
+        "executionId": "3ed0fc92-66e3-4d53-901e-99424f7401fd",
+        "chatSessionId": "sess_23efc93f-682d-4c63-8020-a678e0d462bf",
+        "timestamp": 1796325843952
+      },
+      {
+        "executionId": "3ed0fc92-66e3-4d53-901e-99424f7401fd",
+        "chatSessionId": "sess_23efc93f-682d-4c63-8020-a678e0d462bf",
+        "timestamp": 1796325942078
+      }
+    ],
+    "6. Persistence: DB v3, quiz store and disc deletion": [
+      {
+        "executionId": "3ed0fc92-66e3-4d53-901e-99424f7401fd",
+        "chatSessionId": "sess_23efc93f-682d-4c63-8020-a678e0d462bf",
+        "timestamp": 1796325942179
+      }
+    ],
+    "7.1 Create `src/ui/features/quiz/use-quiz-session.ts`": [
+      {
+        "executionId": "bbc12a3e-d9c1-4e19-b825-c73f8c5a6673",
+        "chatSessionId": "sess_77a16ae6-b90b-4611-85d8-cb24eaa05abf",
+        "timestamp": 1796326060112
+      },
+      {
+        "executionId": "bbc12a3e-d9c1-4e19-b825-c73f8c5a6673",
+        "chatSessionId": "sess_77a16ae6-b90b-4611-85d8-cb24eaa05abf",
+        "timestamp": 1796326158168
+      }
+    ],
+    "7.2 Create `QuizScreen.tsx`, `quiz.module.css` and `index.ts` in `src/ui/features/quiz/`": [
+      {
+        "executionId": "bbc12a3e-d9c1-4e19-b825-c73f8c5a6673",
+        "chatSessionId": "sess_77a16ae6-b90b-4611-85d8-cb24eaa05abf",
+        "timestamp": 1796326158739
+      },
+      {
+        "executionId": "bbc12a3e-d9c1-4e19-b825-c73f8c5a6673",
+        "chatSessionId": "sess_77a16ae6-b90b-4611-85d8-cb24eaa05abf",
+        "timestamp": 1796326412105
+      }
+    ],
+    "7.3 Write UI tests in `tests/quiz-ui.test.tsx`": [
+      {
+        "executionId": "bbc12a3e-d9c1-4e19-b825-c73f8c5a6673",
+        "chatSessionId": "sess_77a16ae6-b90b-4611-85d8-cb24eaa05abf",
+        "timestamp": 1796326412213
+      },
+      {
+        "executionId": "bbc12a3e-d9c1-4e19-b825-c73f8c5a6673",
+        "chatSessionId": "sess_77a16ae6-b90b-4611-85d8-cb24eaa05abf",
+        "timestamp": 1796326493983
+      }
+    ],
+    "7. Quiz screen": [
+      {
+        "executionId": "bbc12a3e-d9c1-4e19-b825-c73f8c5a6673",
+        "chatSessionId": "sess_77a16ae6-b90b-4611-85d8-cb24eaa05abf",
+        "timestamp": 1796326494059
+      }
     ]
   }
 }
