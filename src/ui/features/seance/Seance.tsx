@@ -85,6 +85,7 @@ export const GPU_MEMORY_ERROR = 'The ghost ran out of graphics memory. Close oth
 export const LIGHT_MODE_NOTE = 'Light ghost (low-memory mode)';
 export const WHISPER_NOTE = 'Whisper mode (no GPU)';
 export const TRY_FULL_GHOST_LABEL = 'Try the full ghost';
+export const SUMMON_NOTE = 'Whisper mode — summon the ghost for full AI answers';
 /** localStorage key set after a GPU failure so later sessions skip the LLM. */
 export const WHISPER_MODE_KEY = 'ghost-whisper-mode';
 
@@ -144,7 +145,9 @@ export function Seance({
   const [cacheCheck, setCacheCheck] = useState(0);
   // Set after a GPU failure (and remembered); without WebGPU whisper mode is always on.
   const [whisperFallback, setWhisperFallback] = useState(isWhisperModeEnabled);
-  const whisperMode = !gpuAvailable || whisperFallback;
+  // The full ghost answers only when the model is loaded or cached; otherwise whisper mode answers.
+  const fullGhostReady = gpuAvailable && !whisperFallback && modelState === 'ready';
+  const whisperMode = !fullGhostReady;
   const [allChunks, setAllChunks] = useState<Chunk[]>([]);
   const [opened, setOpened] = useState<string | null>(null);
 
@@ -432,25 +435,25 @@ export function Seance({
           {error}
         </p>
       )}
-      {whisperMode && <p className={styles.note}>{WHISPER_NOTE}</p>}
+      {(!gpuAvailable || whisperFallback) && <p className={styles.note}>{WHISPER_NOTE}</p>}
       {gpuAvailable && whisperFallback && (
         <button type="button" className={styles.button} onClick={onTryFullGhost}>
           {TRY_FULL_GHOST_LABEL}
         </button>
       )}
-
-      {!whisperMode && lightMode && <p className={styles.note}>{LIGHT_MODE_NOTE}</p>}
-      {gpuAvailable && !whisperFallback && modelState === 'uncached' && (
-        <button type="button" className={styles.button} onClick={() => void onSummon()}>
-          {SUMMON_LABEL}
-        </button>
+      {fullGhostReady && lightMode && <p className={styles.note}>{LIGHT_MODE_NOTE}</p>}
+      {gpuAvailable && !whisperFallback && (modelState === 'uncached' || modelState === 'downloading') && (
+        <div className={styles.upgrade}>
+          <p className={styles.note}>{SUMMON_NOTE}</p>
+          {modelState === 'uncached' ? (
+            <button type="button" className={styles.button} onClick={() => void onSummon()}>
+              {SUMMON_LABEL}
+            </button>
+          ) : (
+            <p role="status">Installing from disc 1 of 3: {downloadPercent}%</p>
+          )}
+        </div>
       )}
-
-      {gpuAvailable && modelState === 'downloading' && (
-        <p role="status">Installing from disc 1 of 3: {downloadPercent}%</p>
-      )}
-
-      {(whisperMode || modelState === 'ready' || modelState === 'checking') && (
       <form onSubmit={(e) => void onSubmit(e)} noValidate className={styles.form}>
         <label className={styles.field}>
           Ask the ghost
@@ -471,7 +474,7 @@ export function Seance({
           <button
             type="submit"
             className={styles.button}
-            disabled={generating || loading || (!whisperMode && modelState !== 'ready')}
+            disabled={generating || loading}
           >
             Ask
           </button>
@@ -482,7 +485,6 @@ export function Seance({
           )}
         </div>
       </form>
-      )}
     </div>
   );
 }

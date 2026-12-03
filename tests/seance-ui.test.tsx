@@ -3,6 +3,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
   Seance,
+  SUMMON_LABEL,
+  SUMMON_NOTE,
   WHISPER_MODE_KEY,
   WHISPER_NOTE,
   type SeanceStores,
@@ -220,5 +222,97 @@ describe('Seance Stop', () => {
     });
     const answers = [...container.querySelectorAll('ol p')].filter((p) => p.textContent === partial);
     expect(answers.length).toBe(1);
+  });
+});
+
+describe('Seance optional summon', () => {
+  const buttonLabels = () => [...container.querySelectorAll('button')].map((b) => b.textContent);
+
+  it('always shows the form and answers in whisper mode until the model is available', async () => {
+    (navigator as { gpu?: unknown }).gpu = {};
+    const stores = makeStores();
+    const init = vi.fn(async () => undefined);
+    const generate = vi.fn(async () => undefined);
+    const backend = { init, generate } as unknown as LlmBackend;
+    await act(async () => {
+      root.render(<Seance discId="d1" backend={backend} stores={stores} isModelCached={async () => false} />);
+    });
+    await flush();
+
+    expect(container.querySelector('form')).not.toBeNull();
+    expect(container.textContent).toContain(SUMMON_NOTE);
+    expect(SUMMON_NOTE).toBe('Whisper mode — summon the ghost for full AI answers');
+    expect(buttonLabels()).toContain('Summon the ghost (~0.9 GB, one-time download)');
+    expect(buttonLabels()).toContain(SUMMON_LABEL);
+
+    await ask('mitochondria energy');
+    expect(container.textContent).toContain(WHISPER_PREFIX);
+    expect(stores.saveTurn).toHaveBeenCalledTimes(1);
+    expect(init).not.toHaveBeenCalled();
+    expect(generate).not.toHaveBeenCalled();
+    // A missing download is not a GPU failure, so nothing is remembered.
+    expect(localStorage.getItem(WHISPER_MODE_KEY)).toBeNull();
+  });
+
+  it('keeps the form usable in whisper mode while downloading, then switches to the full ghost', async () => {
+    (navigator as { gpu?: unknown }).gpu = {};
+    let finishDownload: () => void = () => undefined;
+    const init = vi.fn(
+      (onProgress: (report: { text: string; progressFraction?: number }) => void) =>
+        new Promise<void>((resolve) => {
+          onProgress({ text: 'downloading', progressFraction: 0.42 });
+          finishDownload = resolve;
+        }),
+    );
+    const generate = vi.fn(async (_prompt: unknown, options: GenerateOptions) => {
+      options.onToken('Full ghost answer');
+    });
+    const backend = { init, generate } as unknown as LlmBackend;
+    await act(async () => {
+      root.render(
+        <Seance discId="d1" backend={backend} stores={makeStores()} isModelCached={async () => false} />,
+      );
+    });
+    await flush();
+
+    await act(async () => {
+      [...container.querySelectorAll('button')].find((b) => b.textContent === SUMMON_LABEL)!.click();
+    });
+    expect(container.textContent).toContain('Installing from disc 1 of 3: 42%');
+    expect(container.textContent).toContain(SUMMON_NOTE);
+    expect((container.querySelector('input') as HTMLInputElement).disabled).toBe(false);
+
+    await ask('mitochondria energy');
+    expect(container.textContent).toContain(WHISPER_PREFIX);
+    expect(generate).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finishDownload();
+    });
+    await flush();
+    expect(container.textContent).not.toContain(SUMMON_NOTE);
+    expect(container.textContent).not.toContain('Installing from disc');
+
+    await ask('mitochondria energy');
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain('Full ghost answer');
+  });
+
+  it('shows no summon button and uses the full ghost straight away when the model is cached', async () => {
+    (navigator as { gpu?: unknown }).gpu = {};
+    const generate = vi.fn(async (_prompt: unknown, options: GenerateOptions) => {
+      options.onToken('Cached answer');
+    });
+    const backend = { init: vi.fn(async () => undefined), generate } as unknown as LlmBackend;
+    await act(async () => {
+      root.render(
+        <Seance discId="d1" backend={backend} stores={makeStores()} isModelCached={async () => true} />,
+      );
+    });
+    await flush();
+    expect(buttonLabels()).not.toContain(SUMMON_LABEL);
+    expect(container.textContent).not.toContain(SUMMON_NOTE);
+    await ask('mitochondria energy');
+    expect(generate).toHaveBeenCalledTimes(1);
   });
 });

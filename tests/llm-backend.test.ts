@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ create: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), has: vi.fn() }));
 vi.mock('@mlc-ai/web-llm', () => ({
   CreateWebWorkerMLCEngine: mocks.create,
-  hasModelInCache: vi.fn(async () => true),
+  hasModelInCache: mocks.has,
 }));
 
 import {
@@ -15,6 +15,8 @@ import {
   isDeviceLostError,
   selectLightModelId,
   LIGHT_MODEL_ID_F16,
+  MODEL_LOADED_KEY_PREFIX,
+  isModelCached,
 } from '../src/core/llm';
 
 const prompt = { system: 's', user: 'u' };
@@ -50,6 +52,8 @@ function fakeWorker(): Worker & { terminate: ReturnType<typeof vi.fn> } {
 
 beforeEach(() => {
   mocks.create.mockReset();
+  mocks.has.mockReset();
+  mocks.has.mockResolvedValue(true);
   localStorage.clear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -162,5 +166,26 @@ describe('createWebLlmBackend recovery', () => {
     await backend.init(() => undefined);
     expect(mocks.create.mock.calls[0]?.[1]).toBe(LIGHT_MODEL_ID_F32);
     expect(backend.isLightMode?.()).toBe(true);
+  });
+});
+
+describe('isModelCached', () => {
+  it('answers false without asking WebLLM when no model was ever loaded on this device', async () => {
+    expect(await isModelCached()).toBe(false);
+    expect(mocks.has).not.toHaveBeenCalled();
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it('asks WebLLM only after a model finished loading here', async () => {
+    mocks.create.mockResolvedValueOnce(fakeEngine(['x']));
+    const backend = createWebLlmBackend(() => fakeWorker());
+    await backend.init(() => undefined);
+    expect(localStorage.getItem(MODEL_LOADED_KEY_PREFIX + MODEL_ID_F32)).not.toBeNull();
+
+    expect(await isModelCached()).toBe(true);
+    expect(mocks.has).toHaveBeenCalledWith(MODEL_ID_F32);
+
+    mocks.has.mockResolvedValue(false); // the browser evicted the files
+    expect(await isModelCached()).toBe(false);
   });
 });

@@ -15,6 +15,8 @@ export const LIGHT_MODEL_ID_F16 = "SmolLM2-360M-Instruct-q4f16_1-MLC";
 export const LIGHT_MODEL_ID_F32 = "SmolLM2-360M-Instruct-q4f32_1-MLC";
 /** localStorage key remembering that this device needs the light model. */
 export const LIGHT_MODE_KEY = "ghost-light-mode";
+/** localStorage key prefix: set per model id once that model has finished loading on this device. */
+export const MODEL_LOADED_KEY_PREFIX = "ghost-model-loaded:";
 /** Error message thrown when even the light model fails on this GPU. */
 export const GPU_OUT_OF_MEMORY = "GPU_OUT_OF_MEMORY";
 
@@ -43,6 +45,22 @@ export function clearLightMode(): void {
     localStorage.removeItem(LIGHT_MODE_KEY);
   } catch {
     // Storage unavailable: nothing was remembered.
+  }
+}
+
+function isModelMarkedLoaded(modelId: string): boolean {
+  try {
+    return localStorage.getItem(MODEL_LOADED_KEY_PREFIX + modelId) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function markModelLoaded(modelId: string): void {
+  try {
+    localStorage.setItem(MODEL_LOADED_KEY_PREFIX + modelId, "1");
+  } catch {
+    // Storage unavailable: the model is re-checked through WebLLM next time.
   }
 }
 
@@ -127,11 +145,16 @@ async function detectShaderF16(): Promise<boolean> {
   return adapter?.features.has("shader-f16") ?? false;
 }
 
-/** True when the model that would be used is already in WebLLM's cache (no download needed). */
+/**
+ * True when the model that would be used is already in WebLLM's cache (no download needed).
+ * WebLLM is only loaded when this device has finished loading that model before, so a first-time
+ * visitor never pays for the runtime until they choose to summon the ghost.
+ */
 export async function isModelCached(): Promise<boolean> {
   const f16 = await detectShaderF16();
   const modelId = isLightModeEnabled() ? selectLightModelId(f16) : selectModelId(f16);
-  // Loaded on demand so whisper mode never downloads the WebLLM runtime.
+  if (!isModelMarkedLoaded(modelId)) return false;
+  // Safe to load the runtime now: the model was downloaded on an earlier visit.
   const { hasModelInCache } = await import("@mlc-ai/web-llm");
   return hasModelInCache(modelId);
 }
@@ -165,6 +188,7 @@ export function createWebLlmBackend(
       reset();
       throw e;
     }
+    markModelLoaded(modelId);
     everInitialised = true;
   }
 
