@@ -16,7 +16,7 @@ import {
   wordCount,
 } from "./terms";
 import type { TermSpan } from "./terms";
-import { QUIZ_SIZE } from "./types";
+import { answerKey, QUIZ_SIZE } from "./types";
 import type { Question } from "./types";
 
 /** Marker that replaces the answer in a prompt. */
@@ -100,6 +100,21 @@ export interface WhisperOptions {
   excludeSentenceIds?: ReadonlySet<number>;
   /** How many Questions to build; defaults to QUIZ_SIZE. */
   count?: number;
+  /** Questions already accepted for the same quiz (e.g. ghost Questions); new ones must not clash with them. */
+  priorQuestions?: readonly Question[];
+}
+
+/** Stem wording that says the answer is somewhere "found in", "inside" or "within" something. */
+const FOUND_IN = /\b(?:found|located|present|occurs?|lives?|happens?)\s+(?:in|inside|within)\b|\b(?:in|inside|within)\s+(?:(?:an?|the|each|every|all|other)\s+)?_____/i;
+/** A distractor that is a "cell" word is also a correct place when the heading or stem says "found in". */
+const CELL_WORD = "cell";
+
+/**
+ * True when `question` clashes with an earlier accepted Question of the same quiz: its stem contains the
+ * earlier Answer_Key, or its Answer_Key appears in an earlier stem.
+ */
+export function clashesWithEarlier(prompt: string, key: string, earlier: readonly Question[]): boolean {
+  return earlier.some((q) => appearsIn(prompt, answerKey(q)) || appearsIn(q.prompt, key));
 }
 
 interface Candidate {
@@ -166,15 +181,20 @@ export function generateWhisperQuiz(
   }
   const order = [...shuffle(pool, rng), ...rest];
 
-  const pickDistractors = (answer: string, source: CatalogEntry): string[] | undefined => {
+  const pickDistractors = (answer: string, source: CatalogEntry, prompt: string): string[] | undefined => {
     const min = answer.length * (1 - DISTRACTOR_LENGTH_WINDOW);
     const max = answer.length * (1 + DISTRACTOR_LENGTH_WINDOW);
     const sectionTerms = catalog.sections[source.sectionId]?.terms ?? new Set<string>();
+    // A heading word names a category of the answer, so as a distractor it would also be correct.
+    const headingTokens = source.heading === undefined ? [] : tokenize(source.heading);
+    const cellsAreAnswer = headingTokens.some((w) => termsMatch(CELL_WORD, w)) || FOUND_IN.test(prompt);
     const kept: string[] = [];
     for (const d of ranked) {
       if (d === answer) continue;
       if (d.length < min || d.length > max) continue;
       if (termsMatch(d, answer) || termsMatch(answer, d)) continue;
+      if (headingTokens.some((w) => termsMatch(d, w))) continue;
+      if (cellsAreAnswer && termsMatch(d, CELL_WORD)) continue;
       if (appearsIn(source.sentence, d)) continue;
       lookupFor(d);
       if (appearsInRelatedSentence(catalog, source, d, relatedLookup)) continue;
@@ -198,10 +218,12 @@ export function generateWhisperQuiz(
   };
 
   const questions: Question[] = [];
+  const earlier = (): Question[] => [...(options.priorQuestions ?? []), ...questions];
   for (const term of order) {
     if (questions.length >= count) break;
     for (const cand of shuffle(eligibleFor(term), rng)) {
-      const distractors = pickDistractors(term, cand.entry);
+      if (clashesWithEarlier(cand.prompt, term, earlier())) continue;
+      const distractors = pickDistractors(term, cand.entry, cand.prompt);
       if (distractors === undefined) continue;
       const answer = displayChoice(term, catalog.acronyms);
       const choices = distractors.map((d) => displayChoice(d, catalog.acronyms));

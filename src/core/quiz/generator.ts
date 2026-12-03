@@ -4,8 +4,8 @@ import type { BM25Index } from "../retrieve";
 import { buildSentenceCatalog } from "./catalog";
 import { generateGhostQuiz } from "./ghost";
 import type { GhostProgress } from "./ghost";
-import { createRng, generateWhisperQuiz } from "./whisper";
-import { QUIZ_SIZE } from "./types";
+import { clashesWithEarlier, createRng, generateWhisperQuiz } from "./whisper";
+import { answerKey, QUIZ_SIZE } from "./types";
 import type { GeneratorResult, Question, QuizMode } from "./types";
 
 export interface GenerateQuizOptions {
@@ -46,6 +46,7 @@ export async function generateQuiz(options: GenerateQuizOptions): Promise<Genera
     for (const q of raw) {
       const id = idBySentence.get(q.sourceSentence);
       if (id === undefined || seen.has(id)) continue;
+      if (clashesWithEarlier(q.prompt, answerKey(q), ghost)) continue;
       seen.add(id);
       ghost.push(q);
       if (ghost.length === QUIZ_SIZE) break;
@@ -54,7 +55,7 @@ export async function generateQuiz(options: GenerateQuizOptions): Promise<Genera
     const used = seen;
     const shortfall = QUIZ_SIZE - ghost.length;
     const fill =
-      shortfall > 0 ? generateWhisperQuiz(catalog, rng, { excludeSentenceIds: used, count: shortfall }) : [];
+      shortfall > 0 ? generateWhisperQuiz(catalog, rng, { excludeSentenceIds: used, count: shortfall, priorQuestions: ghost }) : [];
     return { questions: [...ghost, ...fill], mode: ghost.length > 0 ? "ghost" : "whisper" };
   }
 
