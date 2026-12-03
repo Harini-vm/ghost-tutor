@@ -9,8 +9,9 @@ import {
   markBootSeen,
   useWindowManager,
 } from './ui/desktop';
-import { DemoDiscButton, InsertDisc } from './ui/features/insert-disc';
+import { DemoDiscButton, InsertDisc, useDemoDisc } from './ui/features/insert-disc';
 import { Seance } from './ui/features/seance';
+import { WelcomeScreen, hasSeenWelcome, markWelcomeSeen } from './ui/three';
 import { deleteDisc, listDiscs } from './core/disc';
 import type { Disc } from './core/disc';
 import styles from './app.module.css';
@@ -22,6 +23,8 @@ const MY_DISCS = { id: 'my-discs', title: 'My Discs' };
 const INSERT_DISC = { id: 'insert-disc', title: 'Insert Disc' };
 const ABOUT = { id: 'about', title: 'About' };
 const SEANCE_PREFIX = 'seance:';
+
+type Stage = 'boot' | 'welcome' | 'desktop';
 
 const seanceWindow = (disc: Disc): { id: string; title: string } => ({
   id: `${SEANCE_PREFIX}${disc.id}`,
@@ -88,7 +91,7 @@ export function App() {
   const [listError, setListError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Disc | null>(null);
-  const [booting, setBooting] = useState(() => !hasSeenBoot());
+  const [stage, setStage] = useState<Stage>(() => (!hasSeenBoot() ? 'boot' : !hasSeenWelcome() ? 'welcome' : 'desktop'));
 
   const refresh = useCallback(
     () =>
@@ -111,6 +114,16 @@ export function App() {
     wm.open(w.id, w.title);
   }
 
+  const demo = useDemoDisc((disc) => {
+    void refresh();
+    openSeance(disc);
+  });
+
+  function enterDesktop(): void {
+    setStage('desktop');
+    wm.activate(MY_DISCS.id);
+  }
+
   async function confirmDelete(): Promise<void> {
     const disc = pendingDelete;
     if (!disc) return;
@@ -131,12 +144,7 @@ export function App() {
       return (
         <>
           <div className={styles.toolbar}>
-            <DemoDiscButton
-              onLoaded={(disc) => {
-                void refresh();
-                openSeance(disc);
-              }}
-            />
+            <DemoDiscButton demo={demo} />
             <button type="button" className={styles.button} onClick={() => wm.open(INSERT_DISC.id, INSERT_DISC.title)}>
               Insert disc
             </button>
@@ -166,7 +174,7 @@ export function App() {
 
   return (
     <>
-      <div inert={booting || pendingDelete !== null}>
+      <div inert={stage !== 'desktop' || pendingDelete !== null}>
         <Desktop
           windows={wm.windows}
           activeId={wm.activeId}
@@ -204,12 +212,25 @@ export function App() {
           onCancel={() => setPendingDelete(null)}
         />
       )}
-      {booting && (
+      {stage === 'boot' && (
         <BootScreen
           onDone={() => {
             markBootSeen();
-            setBooting(false);
-            wm.activate(MY_DISCS.id);
+            if (hasSeenWelcome()) enterDesktop();
+            else setStage('welcome');
+          }}
+        />
+      )}
+      {stage === 'welcome' && (
+        <WelcomeScreen
+          onEnter={() => {
+            markWelcomeSeen();
+            enterDesktop();
+          }}
+          onTryDemo={() => {
+            markWelcomeSeen();
+            enterDesktop();
+            void demo.load();
           }}
         />
       )}

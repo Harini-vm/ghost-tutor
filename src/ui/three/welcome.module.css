@@ -1,0 +1,90 @@
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  background: var(--midnight);
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.canvasHost {
+  position: absolute;
+  inset: 0;
+}
+
+.canvasHost canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.staticDisc {
+  width: min(92vw, 36rem);
+  max-height: 60%;
+  height: auto;
+  margin-bottom: 22vh;
+}
+
+/* A dark band behind the text keeps it readable over the bright particle glow. */
+.content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 3.5rem var(--space-3) var(--space-4);
+  text-align: center;
+  /* Fade in over the first 3rem, then stay solid so every line of text sits on a dark background. */
+  background: linear-gradient(to bottom, rgb(14 11 22 / 0%), rgb(14 11 22 / 94%) 3rem);
+}
+
+.title {
+  margin: 0;
+  max-width: 28ch;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 4.5vw, 2rem);
+  line-height: 1.25;
+  color: var(--bone);
+}
+
+.hint {
+  margin: 0;
+  color: var(--bone);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.primary,
+.secondary {
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.primary {
+  color: var(--midnight);
+  background: var(--pumpkin);
+  border: 2px solid var(--pumpkin);
+}
+
+.secondary {
+  color: var(--bone);
+  background: var(--surface);
+  border: 2px solid var(--bevel-light);
+}

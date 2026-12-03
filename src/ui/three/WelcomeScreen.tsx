@@ -1,0 +1,100 @@
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { usePrefersReducedMotion } from '../desktop/use-prefers-reduced-motion';
+import { StaticDisc } from './StaticDisc';
+import { chooseSceneMode, hasWebGl, isDismissKey } from './scene-support';
+import styles from './welcome.module.css';
+
+/** localStorage key set once the welcome scene has been shown. */
+export const WELCOME_SEEN_KEY = 'ghost-welcome-seen';
+
+export function hasSeenWelcome(): boolean {
+  try {
+    return localStorage.getItem(WELCOME_SEEN_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function markWelcomeSeen(): void {
+  try {
+    localStorage.setItem(WELCOME_SEEN_KEY, '1');
+  } catch {
+    // Storage unavailable: the welcome scene will show again next visit.
+  }
+}
+
+/** The three.js code (a large chunk) is only fetched when the animated scene is actually used. */
+const DiscScene = lazy(() =>
+  import('./DiscScene').catch(() => ({
+    default: () => <StaticDisc />,
+  })),
+);
+
+interface WelcomeScreenProps {
+  /** Close the welcome screen and show the desktop. */
+  onEnter: () => void;
+  /** Close the welcome screen, then load the demo disc. */
+  onTryDemo: () => void;
+  /** Overrides WebGL detection; used by tests. */
+  webglAvailable?: boolean;
+}
+
+export function WelcomeScreen({ onEnter, onTryDemo, webglAvailable }: WelcomeScreenProps) {
+  const reducedMotion = usePrefersReducedMotion();
+  const [webgl] = useState(() => webglAvailable ?? hasWebGl());
+  const [sceneFailed, setSceneFailed] = useState(false);
+  const mode = sceneFailed ? 'static' : chooseSceneMode({ reducedMotion, webgl });
+
+  const done = useRef(false);
+  const primary = useRef<HTMLButtonElement>(null);
+
+  const finish = useCallback((action: () => void) => {
+    if (done.current) return;
+    done.current = true;
+    action();
+  }, []);
+
+  const onUnavailable = useCallback(() => setSceneFailed(true), []);
+
+  useEffect(() => {
+    primary.current?.focus();
+  }, []);
+
+  // Any key enters, except navigation and modifier keys (see isDismissKey).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const onButton = event.target instanceof Element && event.target.closest('button') !== null;
+      if (isDismissKey(event, onButton)) finish(onEnter);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [finish, onEnter]);
+
+  return (
+    <div className={styles.welcome} role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div className={styles.scene}>
+        {mode === 'webgl' ? (
+          <Suspense fallback={<StaticDisc />}>
+            <DiscScene onUnavailable={onUnavailable} />
+          </Suspense>
+        ) : (
+          <StaticDisc />
+        )}
+      </div>
+      <div className={styles.content}>
+        <h1 id="welcome-title" className={styles.title}>
+          Ghost Tutor — the study disc, resurrected
+        </h1>
+        <p className={styles.hint}>Press any key to enter.</p>
+        <div className={styles.actions}>
+          <button ref={primary} type="button" className={styles.primary} onClick={() => finish(onTryDemo)}>
+            Try the demo disc
+          </button>
+          <button type="button" className={styles.secondary} onClick={() => finish(onEnter)}>
+            Enter
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

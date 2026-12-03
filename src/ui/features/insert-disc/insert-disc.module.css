@@ -96,7 +96,8 @@
   gap: var(--space-2);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   cursor: progress;
   border-style: dashed;
 }
