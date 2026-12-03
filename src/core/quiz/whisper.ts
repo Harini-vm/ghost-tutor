@@ -66,7 +66,7 @@ export function rankKeyTerms(catalog: SentenceCatalog): KeyTerm[] {
   const n = catalog.sections.length;
   const ranked: KeyTerm[] = [];
   for (const [term, tf] of catalog.termFrequency) {
-    if (!isKeyTermCandidate(term, catalog.acronyms)) continue;
+    if (!catalog.concepts.has(term) || !isKeyTermCandidate(term, catalog.acronyms)) continue;
     let df = 0;
     for (const s of catalog.sections) if (s.terms.has(term)) df += 1;
     const idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));

@@ -81,7 +81,7 @@ describe("rankKeyTerms", () => {
       "Water is scarce in the desert basin. Dunes shift under steady wind.",
       "",
       "# Glaciers",
-      "Water locked in glacier ice melts slowly. Moraine marks the glacier edge.",
+      "Water locked in glacier ice melts slowly. Moraine marks the glacier edge where sediment piles up.",
     ].join("\n"),
   );
 
@@ -98,7 +98,7 @@ describe("rankKeyTerms", () => {
 
   it("applies the emphasis weight to bold terms", () => {
     const c = catalogOf(
-      ["# First", "The **magma** chamber and the lava channel sit deep underground.", "", "# Second", "Rivers flow past quiet meadows."].join("\n"),
+      ["# First", "The **magma** chamber and the lava channel sit deep underground.", "", "# Second", "Rivers flow past cooled magma and old lava fields."].join("\n"),
     );
     const byTerm = new Map(rankKeyTerms(c).map((k) => [k.term, k.score]));
     const bold = byTerm.get("magma") ?? 0;
@@ -108,13 +108,58 @@ describe("rankKeyTerms", () => {
   });
 
   it("ranks short acronyms such as dna and atp, and drops other short words", () => {
-    const c = catalogOf("DNA stores the genes of every living cell.\n\nATP powers the work of each muscle cell.");
+    const c = catalogOf("The DNA of every living cell stores the genes.\n\nEach muscle cell spends ATP on movement.");
     const terms = rankKeyTerms(c).map((k) => k.term);
     expect(terms).toContain("dna");
     expect(terms).toContain("atp");
     expect(terms).toContain("cell");
     expect(terms).not.toContain("of");
     expect(terms).not.toContain("the");
+  });
+});
+
+describe("Concept_Terms", () => {
+  const c = catalogOf(
+    [
+      "# Proteins",
+      "Ribosomes join amino acids into chains. Each chain folds into a working enzyme.",
+      "",
+      "# Digestion",
+      "The gut breaks proteins back into amino acids. Every enzyme here works in acid.",
+      "",
+      "# Organelles",
+      "| Part | Function |",
+      "|---|---|",
+      "| **Nucleus** | Controls gene activity. |",
+      "| **Vacuole** | Controls water balance. |",
+    ].join("\n"),
+  );
+
+  it("keeps emphasised terms and prose terms in 2 Sections, and drops one-Section words", () => {
+    expect(c.concepts.has("nucleus")).toBe(true); // table first column
+    expect(c.concepts.has("proteins")).toBe(true); // heading
+    expect(c.concepts.has("enzyme")).toBe(true); // prose of 2 Sections
+    expect(c.concepts.has("chains")).toBe(false); // one Section only
+  });
+
+  it("drops a compound fragment that is always followed by the same content word", () => {
+    expect(c.concepts.has("amino")).toBe(false);
+    expect(c.concepts.has("acids")).toBe(true);
+  });
+
+  it("does not count table value cells toward the 2-Section rule", () => {
+    const t = catalogOf(
+      ["# A", "| Part | Role |", "|---|---|", "| **Pump** | Controls flow rate. |", "", "# B", "A valve controls pressure in pipes."].join("\n"),
+    );
+    expect(t.concepts.has("controls")).toBe(false);
+  });
+
+  it("ranks, blanks and offers as distractors only Concept_Terms", () => {
+    const cat = catalogOf(CORPUS);
+    for (const k of rankKeyTerms(cat)) expect(cat.concepts.has(k.term)).toBe(true);
+    for (const q of allQuestions(cat)) {
+      for (const ch of q.choices) expect(cat.concepts.has(ch.toLowerCase())).toBe(true);
+    }
   });
 });
 
@@ -166,21 +211,21 @@ describe("blankTerm", () => {
 
 const CORPUS = [
   "# Volcanoes",
-  "Magma rises through fractures beneath the volcano crater. Eruptions release ash and lava across nearby valleys.",
+  "**Magma** rises through fractures beneath the **volcano** crater. **Eruptions** release **ash** and **lava** across nearby valleys.",
   "",
   "# Oceans",
-  "Currents circulate warm water around the equator basin. Plankton drifts near the surface where sunlight penetrates.",
+  "**Currents** circulate warm water around the **equator** basin. **Plankton** drifts near the surface where **sunlight** penetrates.",
   "",
   "# Forests",
-  "Canopy leaves shade the understory ferns below. Fungi decompose fallen timber into fertile humus.",
-  "Mycelium spreads through soil, which the forest uses during droughts.",
+  "**Canopy** leaves shade the **understory** ferns below. **Fungi** decompose fallen **timber** into fertile **humus**.",
+  "**Mycelium** spreads through **soil**, which the forest uses during **droughts**.",
   "",
   "# Deserts",
-  "Dunes migrate slowly under persistent prevailing winds. Cacti store moisture inside thick fleshy stems.",
-  "Zymase is in all of the yeast we see.",
+  "**Dunes** migrate slowly under persistent prevailing **winds**. **Cacti** store **moisture** inside thick fleshy **stems**.",
+  "**Zymase** is in all of the **yeast** we see.",
   "",
   "# Glaciers",
-  "Moraine ridges mark where ancient glacier tongues halted. Crevasses split brittle surface ice near steep slopes.",
+  "**Moraine** ridges mark where ancient **glacier** tongues halted. **Crevasses** split brittle surface **ice** near steep **slopes**.",
   "",
   "# Organelles",
   "| Part | Function |",

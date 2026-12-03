@@ -18,6 +18,7 @@ All question generation, scoring and persistence logic is pure TypeScript in `sr
 - **Answer_Key**: the Choice at `choices[correctIndex]`. `requirements.md` calls it "the correct Choice"; this design uses Answer_Key (and `answerKey` in code) so it cannot be confused with "a choice that happens to occur in the notes". Every grounding rule below is stated about the Answer_Key.
 - **Section**: a run of the Disc's text under one Markdown heading (or, in text with no headings, one blank-line-separated paragraph). Sections are the "documents" used for Key_Term ranking and the "context" shown above a question.
 - **Content word**: a token that passes the Key_Term filters (below) except for the "must be a ranked term" part. Used to measure how much two sentences share.
+- **Concept_Term**: a Key_Term that names a concept rather than an action or a quality. A token is a Concept_Term when it is in a heading, in bold, in a table's first column, an acronym, or in the prose sentences of 2 or more Sections (`CONCEPT_MIN_SECTIONS`; table value cells do not count, because they are terse verb phrases such as "Release usable energy from food"). It is excluded when it occurs 2 or more times (`FRAGMENT_MIN_OCCURRENCES`) and every occurrence is followed by the same content word, which marks it as a fragment of a compound ("amino" in "amino acids"); a single occurrence is not evidence ("Magma rises" is not a compound). Only Concept_Terms are ranked, blanked or offered as whisper distractors, so the grammar of a stem never gives the answer away (no verb blanks such as "controls", no adjective distractors such as "green" or "usable"). Stored as `SentenceCatalog.concepts`.
 
 ### Deviations from requirements.md
 
@@ -26,10 +27,10 @@ All question generation, scoring and persistence logic is pure TypeScript in `sr
 | Requirement | Design-level change |
 |---|---|
 | 2.1, 3.2 | Key_Terms are ranked by tf-idf with document frequency counted per Section, computed from the Sentence_Catalog, not by IDF over chunks from `BM25Index.docFrequency`. The `BM25Index` only gates the "no notes" case (5.1). |
-| 3.1 (Key_Term definition in the Glossary) | Key_Term also excludes `QUIZ_STOPWORDS`, and the 4-letter minimum has an exception for ALL-CAPS acronyms of 2 to 5 letters (DNA, ATP). |
+| 3.1 (Key_Term definition in the Glossary) | Key_Term also excludes `QUIZ_STOPWORDS`, and the 4-letter minimum has an exception for ALL-CAPS acronyms of 2 to 5 letters (DNA, ATP). Whisper Questions further restrict Key_Terms to Concept_Terms (see "Design terms"). |
 | 3.3 | The Key_Term must occur in the Source_Sentence exactly once, and the sentence must have 6 to 35 words and not start with a back-reference ("It", "This", "The products", …; the pronoun list is a minimum, not a closed list). The blanked term must not sit inside a dependent relative clause (", which …", "that …", "who …") whose antecedent is not in the sentence, and the stem left after blanking must keep at least 4 content words. |
 | 3.5, 3.7, 3.11 | All four Choices are shown in lower case, except acronyms, so capitalization never reveals the Answer_Key. The Answer_Key is the lower-cased (or acronym-cased) form of the blanked token, not the token with its original casing. |
-| 3.6 | Distractors come only from other ranked Key_Terms of the same Disc (same Section preferred), never from the general vocabulary, and must pass extra filters (length window `DISTRACTOR_LENGTH_WINDOW`, absent from the source sentence and from closely related sentences). The related-sentence rule is shared with ghost Questions (4.4) through one helper, `appearsInRelatedSentence`. |
+| 3.6 | Distractors come only from other ranked Key_Terms of the same Disc, which are all Concept_Terms (same Section preferred), never from the general vocabulary, and must pass extra filters (length window `DISTRACTOR_LENGTH_WINDOW`, absent from the source sentence and from closely related sentences). The related-sentence rule is shared with ghost Questions (4.4) through one helper, `appearsInRelatedSentence`. |
 | 3.12 | The blank round-trip holds case-insensitively, because the Answer_Key is lower-cased. |
 | 4.4 | "Occurs in the Chunk" becomes "occurs in the sentence named by `sentenceId`". Choices are 1 to 3 words; multi-word answers need all tokens adjacent and in order. The prompt must share 2 or more content words with that sentence and must not contain the Answer_Key. Choices must also differ under `termsMatch`. A ghost distractor must not appear in any other sentence related to the cited one (2 or more shared content words), and the cited sentence passes the same back-reference, dependent-clause and stem-size eligibility as a whisper sentence. |
 | 6.1, 6.4 | The Quiz_Screen additionally shows the Section heading ("From: Photosynthesis") above each question when the Section has one. |
@@ -256,7 +257,14 @@ export interface SentenceCatalog {
   emphasised: Set<string>;
   /** Lower-case forms of ALL-CAPS words of 2 to 5 letters (DNA -> "dna", ATP -> "atp"). */
   acronyms: Set<string>;
+  /** Concept_Terms (see "Design terms"): the only tokens the Whisper_Generator ranks. */
+  concepts: Set<string>;
 }
+
+/** Fewest Sections whose prose must contain a token for the "spread" route to Concept_Term. */
+export const CONCEPT_MIN_SECTIONS = 2;
+/** Fewest occurrences before "always followed by the same content word" marks a fragment. */
+export const FRAGMENT_MIN_OCCURRENCES = 2;
 
 /**
  * Builds the SentenceCatalog for a Disc's Chunks. Chunks are read as given by the caller, which
@@ -285,6 +293,12 @@ export interface SentenceCatalog {
  *    entirely upper case is recorded in `acronyms` in lower case.
  * 4. Number entries 0.. in reading order, drop exact duplicate sentences, drop Sections left with no
  *    entry, and fill `termFrequency` and each Section's `terms`.
+ * 5. Concept_Terms: one pass over the entries' tokens (prose sentences whole; table entries per
+ *    label and cell, so the " — Header: " glue is ignored) records, per token, its occurrence
+ *    count, the Sections whose prose contains it, and whether it always has the same next word.
+ *    `concepts` = tokens of `termFrequency` that are emphasised, acronyms, or in the prose of
+ *    CONCEPT_MIN_SECTIONS or more Sections, minus fragments (FRAGMENT_MIN_OCCURRENCES or more
+ *    occurrences, all followed by the same content word).
  */
 export function buildSentenceCatalog(chunks: Chunk[]): SentenceCatalog;
 
@@ -305,7 +319,7 @@ export function appearsInRelatedSentence(
 
 `buildSentenceCatalog` reuses the sentence-splitting logic in `whisperAnswer`. Today `splitSentences`/`stripMarkdown` in `src/core/retrieve/index.ts` are module-private; this design exports them (`export function splitSentences(text: string): string[]` and `export function stripMarkdown(fragment: string): string`, unchanged bodies). This is the one change to `src/core/retrieve`'s public surface; `whisperAnswer` itself is untouched. Whisper chat answers and prose quiz sentences therefore agree on what counts as one sentence. Table rows are the one deliberate difference: whisper chat keeps the flat `cell — cell — cell.` form, the quiz uses `<row label> — <column header>: <cell text>` so a stem always says which property of which row it is asking about.
 
-For `public/demo/biology.md` this yields seven Sections (The cell, Organelles, Mitochondria, Photosynthesis, Respiration and photosynthesis compared, DNA and genes, Cell division; the title `# Cell Biology Basics` has no body and is dropped), table entries such as `Mitochondria — Function: Release usable energy from food.` and `Chloroplasts — Found in: Plant cells and algae.`, `emphasised` containing the headings' words, the bold row labels (nucleus, mitochondria, ribosomes, chloroplasts, membrane) and `acronyms` = {dna, atp}.
+For `public/demo/biology.md` this yields seven Sections (The cell, Organelles, Mitochondria, Photosynthesis, Respiration and photosynthesis compared, DNA and genes, Cell division; the title `# Cell Biology Basics` has no body and is dropped), table entries such as `Mitochondria — Function: Release usable energy from food.` and `Chloroplasts — Found in: Plant cells and algae.`, `emphasised` containing the headings' words, the bold row labels (nucleus, mitochondria, ribosomes, chloroplasts, membrane) and `acronyms` = {dna, atp}. The ranked Concept_Terms are nucleus, ribosomes, membrane, mitochondria, chloroplasts, photosynthesis, division, respiration, organelles, dna, cell, cells, glucose, molecule, energy and atp; verbs and adjectives from table cells or single Sections (controls, release, stores, absorbs, contain, tiny, green, usable) and the fragment amino are not among them.
 
 ### `src/core/quiz/whisper.ts` — Whisper_Generator
 
@@ -336,7 +350,8 @@ export const EMPHASIS_WEIGHT = 3;
  *   N     = catalog.sections.length
  *   idf   = ln(1 + (N - df + 0.5) / (df + 0.5))
  *   score = (1 + ln(tf)) * idf * (emphasised ? EMPHASIS_WEIGHT : 1),   tf = catalog.termFrequency
- * Only terms passing isKeyTermCandidate(term, catalog.acronyms) are ranked. Sorted by score
+ * Only Concept_Terms (catalog.concepts) passing isKeyTermCandidate(term, catalog.acronyms) are
+ * ranked, so only Concept_Terms can be blanked or become distractors. Sorted by score
  * descending, ties by first appearance in the catalog. Counting per Section (not per chunk) keeps
  * words that are spread over the whole Disc from ranking high, and the length rule keeps acronyms
  * such as DNA and ATP in the ranking.
@@ -374,10 +389,10 @@ export function generateWhisperQuiz(
 
 Algorithm (meets Req 2.5's 200 ms budget: one pass over the catalog vocabulary, one term-to-entries lookup built once, no I/O):
 
-1. **Rank**: `rankKeyTerms(catalog)` gives the ranked Key_Terms.
+1. **Rank**: `rankKeyTerms(catalog)` gives the ranked Key_Terms, all of them Concept_Terms. Only these terms are blanked.
 2. **Eligible sentences** for a term: entries that are not excluded or already used and that satisfy all of: `wordCount` from `QUIZ_MIN_WORDS` (6) to `QUIZ_MAX_WORDS` (35); not `startsWithBackReference` (table entries start with a row label, so they pass; the pronoun list is a minimum, not a closed list); `blankTerm(entry, term)` succeeds, which means the term occurs exactly once and inside one cell/sentence; the blanked span is not `inDependentClause(entry.sentence, span)` (so "…called ATP, which the cell spends on …" is skipped when the blank is inside the ", which …" clause); `stemContentWordCount(entry.sentence, span, acronyms) >= MIN_STEM_CONTENT_WORDS` (4); and no word of the entry's Section heading satisfies `termsMatch` with the term (otherwise the "From: …" line would give the answer away).
 3. **Candidate order (Retry variety)**: take the first `KEY_TERM_POOL` ranked terms that have at least one eligible sentence, shuffle them with `rng`, then append the remaining ranked terms in rank order. For each term in that order, shuffle its eligible sentences with `rng` and try them in that order. The first sentence for which step 4 finds 3 distractors becomes the Question; if none does, the term is skipped (Req 5.4) and the next term is tried. Stop at `count` Questions or when the list is exhausted. A used sentence is never reused (Req 2.4).
-4. **Distractors**: candidates are the other ranked Key_Terms of the Disc (so they already pass `isKeyTermCandidate`, i.e. the same filters as the Key_Term itself). A candidate `d` for answer `a` is kept only if all hold:
+4. **Distractors**: candidates are the other ranked Key_Terms of the Disc (so they are Concept_Terms and already pass `isKeyTermCandidate`, i.e. the same filters as the Key_Term itself). A candidate `d` for answer `a` is kept only if all hold:
    - `a.length * (1 - DISTRACTOR_LENGTH_WINDOW) <= d.length <= a.length * (1 + DISTRACTOR_LENGTH_WINDOW)` (characters; the constant is 0.5);
    - not `termsMatch(d, a)` in either direction;
    - `!appearsIn(source.sentence, d)`;
@@ -800,7 +815,7 @@ For all Questions produced by `generateWhisperQuiz`, and for all Questions retur
 
 ### Property 5: Distractor eligibility
 
-For all Discs and seeds, every distractor of a whisper Question is a ranked Key_Term of the same Disc (so it passes `isKeyTermCandidate`), its length is within `DISTRACTOR_LENGTH_WINDOW` (0.5, that is 50%) of the Answer_Key's length, it does not satisfy `termsMatch` with the Answer_Key or with another distractor, and it does not appear in any other catalog sentence that shares 2 or more content words with the source sentence.
+For all Discs and seeds, every distractor of a whisper Question is a ranked Key_Term of the same Disc (so it is a Concept_Term and passes `isKeyTermCandidate`), its length is within `DISTRACTOR_LENGTH_WINDOW` (0.5, that is 50%) of the Answer_Key's length, it does not satisfy `termsMatch` with the Answer_Key or with another distractor, and it does not appear in any other catalog sentence that shares 2 or more content words with the source sentence.
 
 **Validates: Requirements 3.6**
 
@@ -964,7 +979,7 @@ Fast-check arbitraries used across these properties: small generated Discs (Mark
 - `db` upgrade: open a version-2 database pre-populated with `discs`/`chunks`/`indexes`/`chatHistory` rows (via `fake-indexeddb`, mirroring the existing `delete-disc.test.ts` setup pattern), reopen at version 3, assert `quizResults` exists with a `discId` index and the pre-existing rows are byte-for-byte unchanged (concrete case of Property 25; a fresh-install open is a second case asserting all 5 stores exist).
 - `deleteDisc`: extend the existing `delete-disc.test.ts` fixture with `quizResults` rows for the deleted and another disc; assert the deleted disc's rows are gone and the other disc's rows remain, and (separately) that a forced failure in one store's delete leaves everything in place.
 - UI (`tests/quiz-ui.test.tsx`, jsdom + Testing Library, following `seance-ui.test.tsx`'s existing patterns): Pop_Quiz_Button disabled with `aria-describedby` while `generating`; number-key selection; one answer accepted per question; "From: {section}" shown when a section exists and absent when it does not; "Next" moves focus to the next prompt; End_Screen auto-focuses the score heading; `prefers-reduced-motion` mocked true suppresses mood-change animation classes (mirrors Séance's own reduced-motion test); radiogroup labelling and `aria-live` announcement text.
-- **Biology fixture reaches a full session** (`tests/quiz-whisper-fixture.test.ts`, example test, not a property): `public/demo/biology.md` is read from disk, run through the real `chunkPage` pipeline and `buildSentenceCatalog`, and `generateWhisperQuiz` must return at least 5 Questions for each seed 1, 2, 3, 4 and 5. If this test fails, `DISTRACTOR_LENGTH_WINDOW` is relaxed from 0.5 to 0.6 FIRST, and only if it still fails is another rule reviewed. **Validates: Requirements 2.3, 3.2, 3.6**
+- **Biology fixture reaches a full session** (`tests/quiz-whisper-fixture.test.ts`, example test, not a property): `public/demo/biology.md` is read from disk, run through the real `chunkPage` pipeline and `buildSentenceCatalog`, and `generateWhisperQuiz` must return at least 5 Questions for each seed 1, 2, 3, 4 and 5, and no Choice for those seeds may be one of absorbs, contain, tiny, green, usable, amino, controls or release (Concept_Terms only). `tests/quiz-whisper.test.ts` also checks the Concept_Term rules directly: emphasised and 2-Section prose terms are kept, one-Section words are dropped, a repeated "amino acids" drops "amino" but keeps "acids", a verb found in a table cell and one other Section's prose ("controls") is dropped, and every ranked term and Choice is in `catalog.concepts`. If this test fails, `DISTRACTOR_LENGTH_WINDOW` is relaxed from 0.5 to 0.6 FIRST, and only if it still fails is another rule reviewed. **Validates: Requirements 2.3, 3.2, 3.6**
 - Timing test (`tests/quiz-whisper-timing.test.ts`): runs the biology fixture through the real pipeline, calls `buildSentenceCatalog` and `generateWhisperQuiz` on the main thread, and asserts wall-clock time is under 200 ms (Req 2.5) — run a few times and assert the median/max to avoid one-off CI flakiness.
 
 **IndexedDB upgrade test**: `fake-indexeddb` (already a dev dependency), a dedicated `tests/quiz-db-upgrade.test.ts` opens a database at `DB_VERSION = 2` (reusing the existing v2 schema's object stores), writes representative rows, closes it, then opens it through the real `getDb` (now targeting `DB_VERSION = 3`) and asserts the new store exists and old rows are intact — the concrete counterpart to Property 25.

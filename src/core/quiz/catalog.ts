@@ -1,7 +1,7 @@
 import type { Chunk } from "../ingest";
 import { splitSentences, stripMarkdown, termsMatch, tokenize } from "../retrieve";
 import type { Citation } from "../retrieve";
-import { appearsIn, contentWords, MIN_SHARED_CONTENT_WORDS } from "./terms";
+import { appearsIn, contentWords, isKeyTermCandidate, MIN_SHARED_CONTENT_WORDS } from "./terms";
 import type { TermSpan } from "./terms";
 
 export interface CatalogEntry {
@@ -41,6 +41,11 @@ export interface SentenceCatalog {
   emphasised: Set<string>;
   /** Lower-case forms of ALL-CAPS words of 2 to 5 letters. */
   acronyms: Set<string>;
+  /**
+   * Concept_Terms: tokens that are emphasised, acronyms, or in 2 or more Sections, minus tokens
+   * that are always followed by the same next word (fragments of a compound such as "amino").
+   */
+  concepts: Set<string>;
 }
 
 interface DraftEntry {
@@ -253,7 +258,68 @@ export function buildSentenceCatalog(chunks: Chunk[]): SentenceCatalog {
     sections.push(info);
   }
 
-  return { entries, sections, termFrequency, emphasised, acronyms };
+  const concepts = conceptTerms(entries, termFrequency, emphasised, acronyms);
+  return { entries, sections, termFrequency, emphasised, acronyms, concepts };
+}
+
+/** Token runs of an entry; table entries are split by cell so the " — Header: " glue is ignored. */
+function entrySegments(e: CatalogEntry): string[][] {
+  if (e.kind === "prose") return [tokenize(e.sentence)];
+  return e.blankable.map((r) => tokenize(e.sentence.slice(r.start, r.end)));
+}
+
+/** Fewest Sections whose prose must contain a token for it to count as a Concept_Term on that basis. */
+export const CONCEPT_MIN_SECTIONS = 2;
+/** Fewest occurrences before "always followed by the same word" marks a compound fragment. */
+export const FRAGMENT_MIN_OCCURRENCES = 2;
+
+/**
+ * Concept_Terms: tokens that are emphasised (heading, bold, table first column), acronyms, or in
+ * the prose sentences of CONCEPT_MIN_SECTIONS or more Sections. Table value cells do not count
+ * toward the Section total: they are terse verb phrases ("Release usable energy from food").
+ * A token is excluded when it occurs FRAGMENT_MIN_OCCURRENCES or more times and every occurrence
+ * is followed by the same next word, a content word: it is a fragment of a compound ("amino" in
+ * "amino acids"). One occurrence is not evidence ("Magma rises" is not a compound).
+ */
+function conceptTerms(
+  entries: readonly CatalogEntry[],
+  termFrequency: ReadonlyMap<string, number>,
+  emphasised: ReadonlySet<string>,
+  acronyms: ReadonlySet<string>,
+): Set<string> {
+  // token -> the one word that always follows it; null once two different followers, or a
+  // segment end, have been seen.
+  const follower = new Map<string, string | null>();
+  const occurrences = new Map<string, number>();
+  // token -> ids of the Sections whose prose contains it
+  const proseSections = new Map<string, Set<number>>();
+  for (const e of entries) {
+    for (const seg of entrySegments(e)) {
+      seg.forEach((tok, i) => {
+        const next = seg[i + 1] ?? null;
+        occurrences.set(tok, (occurrences.get(tok) ?? 0) + 1);
+        const seen = follower.get(tok);
+        if (seen === undefined) follower.set(tok, next);
+        else if (seen !== next) follower.set(tok, null);
+        if (e.kind === "prose") {
+          const ids = proseSections.get(tok) ?? new Set<number>();
+          ids.add(e.sectionId);
+          proseSections.set(tok, ids);
+        }
+      });
+    }
+  }
+  const out = new Set<string>();
+  for (const term of termFrequency.keys()) {
+    const spread = proseSections.get(term)?.size ?? 0;
+    const isConcept = emphasised.has(term) || acronyms.has(term) || spread >= CONCEPT_MIN_SECTIONS;
+    if (!isConcept) continue;
+    const next = follower.get(term) ?? null;
+    const repeated = (occurrences.get(term) ?? 0) >= FRAGMENT_MIN_OCCURRENCES;
+    if (repeated && next !== null && isKeyTermCandidate(next, acronyms)) continue;
+    out.add(term);
+  }
+  return out;
 }
 
 function sharedContentWords(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
