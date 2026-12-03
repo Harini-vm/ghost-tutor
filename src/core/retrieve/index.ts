@@ -252,7 +252,7 @@ const WHISPER_PREFIX_WEIGHT = 1;
 const WHISPER_MIN_WORDS = 3;
 
 /** Strips Markdown from one line-sized fragment. Table separator rows become "". */
-function stripMarkdown(fragment: string): string {
+export function stripMarkdown(fragment: string): string {
   if (fragment.includes("|")) {
     if (/^[\s|:-]*-[\s|:-]*$/.test(fragment)) return "";
     // A table row reads as one sentence: cells joined with " — ", ending in ".".
@@ -275,7 +275,7 @@ function stripMarkdown(fragment: string): string {
  * Splits text into clean sentences. Newlines (so list items, headings and table rows)
  * and sentence punctuation end a sentence. Fragments under WHISPER_MIN_WORDS words are dropped.
  */
-function splitSentences(text: string): string[] {
+export function splitSentences(text: string): string[] {
   return text
     .split(/(?<=[.!?])\s+|\n+/)
     .map(stripMarkdown)

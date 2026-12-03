@@ -1,0 +1,122 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Export `splitSentences` and `stripMarkdown` from `src/core/retrieve/index.ts`": [
+      {
+        "executionId": "a1cc85f8-ce82-4530-b48a-f55d22ed1677",
+        "chatSessionId": "sess_8331a535-7c93-4f20-bf7b-e2f58e959835",
+        "timestamp": 1796322513525
+      },
+      {
+        "executionId": "a1cc85f8-ce82-4530-b48a-f55d22ed1677",
+        "chatSessionId": "sess_8331a535-7c93-4f20-bf7b-e2f58e959835",
+        "timestamp": 1796322635396
+      }
+    ],
+    "1.2 Create `src/core/quiz/types.ts` and `src/core/quiz/terms.ts`": [
+      {
+        "executionId": "355b2715-bf8a-4cfd-be4c-b14c13d0a66f",
+        "chatSessionId": "sess_3a5f18db-80d6-490c-8fe7-debbfeb4135a",
+        "timestamp": 1796322642880
+      },
+      {
+        "executionId": "355b2715-bf8a-4cfd-be4c-b14c13d0a66f",
+        "chatSessionId": "sess_3a5f18db-80d6-490c-8fe7-debbfeb4135a",
+        "timestamp": 1796322745314
+      }
+    ],
+    "1.3 Write unit tests in `tests/quiz-terms.test.ts`": [
+      {
+        "executionId": "722daf0d-17a8-40a8-a8df-a13d4bca0784",
+        "chatSessionId": "sess_75744e42-360c-4fc9-b051-70835ab56fcd",
+        "timestamp": 1796322758929
+      },
+      {
+        "executionId": "722daf0d-17a8-40a8-a8df-a13d4bca0784",
+        "chatSessionId": "sess_75744e42-360c-4fc9-b051-70835ab56fcd",
+        "timestamp": 1796322837625
+      }
+    ],
+    "1. Shared sentence helpers, types and term matching": [
+      {
+        "executionId": "722daf0d-17a8-40a8-a8df-a13d4bca0784",
+        "chatSessionId": "sess_75744e42-360c-4fc9-b051-70835ab56fcd",
+        "timestamp": 1796322837685
+      }
+    ],
+    "2.1 Create `src/core/quiz/catalog.ts`": [
+      {
+        "executionId": "7b1b7c2c-be0c-441a-8c6a-18c9b426ba27",
+        "chatSessionId": "sess_f9e03054-bfdf-46ea-8f41-b0077e8c2bf8",
+        "timestamp": 1796323010152
+      },
+      {
+        "executionId": "7b1b7c2c-be0c-441a-8c6a-18c9b426ba27",
+        "chatSessionId": "sess_f9e03054-bfdf-46ea-8f41-b0077e8c2bf8",
+        "timestamp": 1796323178887
+      }
+    ],
+    "2.2 Write unit tests in `tests/quiz-catalog.test.ts`": [
+      {
+        "executionId": "7b1b7c2c-be0c-441a-8c6a-18c9b426ba27",
+        "chatSessionId": "sess_f9e03054-bfdf-46ea-8f41-b0077e8c2bf8",
+        "timestamp": 1796323179397
+      },
+      {
+        "executionId": "7b1b7c2c-be0c-441a-8c6a-18c9b426ba27",
+        "chatSessionId": "sess_f9e03054-bfdf-46ea-8f41-b0077e8c2bf8",
+        "timestamp": 1796323301862
+      }
+    ],
+    "2. Sentence catalog": [
+      {
+        "executionId": "7b1b7c2c-be0c-441a-8c6a-18c9b426ba27",
+        "chatSessionId": "sess_f9e03054-bfdf-46ea-8f41-b0077e8c2bf8",
+        "timestamp": 1796323301959
+      }
+    ],
+    "3.1 Create `src/core/quiz/whisper.ts`": [
+      {
+        "executionId": "97e3caea-202b-493f-a1bd-41d55975b977",
+        "chatSessionId": "sess_7cf0baf5-3859-408a-becd-0e5e4f9eb711",
+        "timestamp": 1796323350330
+      },
+      {
+        "executionId": "97e3caea-202b-493f-a1bd-41d55975b977",
+        "chatSessionId": "sess_7cf0baf5-3859-408a-becd-0e5e4f9eb711",
+        "timestamp": 1796323455478
+      }
+    ],
+    "3.2 Write unit tests in `tests/quiz-whisper.test.ts`": [
+      {
+        "executionId": "97e3caea-202b-493f-a1bd-41d55975b977",
+        "chatSessionId": "sess_7cf0baf5-3859-408a-becd-0e5e4f9eb711",
+        "timestamp": 1796323456037
+      },
+      {
+        "executionId": "97e3caea-202b-493f-a1bd-41d55975b977",
+        "chatSessionId": "sess_7cf0baf5-3859-408a-becd-0e5e4f9eb711",
+        "timestamp": 1796323591522
+      }
+    ],
+    "3.3 Write the biology fixture test in `tests/quiz-whisper-fixture.test.ts`": [
+      {
+        "executionId": "97e3caea-202b-493f-a1bd-41d55975b977",
+        "chatSessionId": "sess_7cf0baf5-3859-408a-becd-0e5e4f9eb711",
+        "timestamp": 1796323456633
+      },
+      {
+        "executionId": "97e3caea-202b-493f-a1bd-41d55975b977",
+        "chatSessionId": "sess_7cf0baf5-3859-408a-becd-0e5e4f9eb711",
+        "timestamp": 1796323592130
+      }
+    ],
+    "3. Whisper generator": [
+      {
+        "executionId": "97e3caea-202b-493f-a1bd-41d55975b977",
+        "chatSessionId": "sess_7cf0baf5-3859-408a-becd-0e5e4f9eb711",
+        "timestamp": 1796323592182
+      }
+    ]
+  }
+}
